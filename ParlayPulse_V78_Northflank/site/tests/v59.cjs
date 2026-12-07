@@ -1,0 +1,1 @@
+const assert=require('node:assert/strict');const {parse}=require('../pp59-edit');assert.equal(parse('', 'TOTAL'),null);assert.equal(parse('-3.5','SPREAD'),-3.5);assert.equal(parse('-3.5','TOTAL'),null);assert.equal(parse('0','TOTAL'),0);assert.equal(parse('Infinity','TOTAL'),null);assert.equal(parse('25.5','TOTAL'),25.5);console.log('V59 custom threshold validation passed');

@@ -1,0 +1,12 @@
+services:
+  - type: web
+    name: parlaypulse
+    runtime: node
+    plan: free
+    rootDir: site
+    buildCommand: node --check server.mjs
+    startCommand: node server.mjs
+    healthCheckPath: /healthz
+    envVars:
+      - key: NODE_VERSION
+        value: 24.22.1
