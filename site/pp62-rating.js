@@ -1,0 +1,5 @@
+(function(root){
+async function rate(m,p,player,fetcher=fetch,signal){if(!m||m.doubles||m.source==='PropLine'||!['ATP','WTA'].includes(m.tour)||!/^\d{1,20}$/.test(m.id)||!['Hard','Clay','Grass','Carpet'].includes(m.surface)||![3,5].includes(m.best)||![7,10].includes(m.target)||![7,10].includes(m.finalTarget)||Date.parse(m.date)<=Date.now()||!Number.isFinite(Date.parse(m.date))||![0,1].includes(player))return null;
+const q=new URLSearchParams({tour:m.tour,a:m.names[0],b:m.names[1],surface:m.surface,date:new Date(m.date).toISOString().slice(0,10).replaceAll('-',''),id:m.id,best:m.best,target:m.target,finalTarget:m.finalTarget,market:p.market,line:p.line,side:p.side,player});const r=await fetcher('/.netlify/functions/tennis-outcomes?'+q,{signal:signal||AbortSignal.timeout(20000)});if(!r.ok)return null;const v=await r.json();if(!v||![v.win,v.loss,v.push].every(x=>Number.isFinite(x)&&x>=0&&x<=1)||Math.abs(v.win+v.loss+v.push-1)>1e-6)return null;return {...v,hitProb:Math.round(v.win*1000)/10};}
+root.PP62Rating={rate};if(typeof module!=='undefined')module.exports=root.PP62Rating;
+})(typeof window==='undefined'?globalThis:window);
