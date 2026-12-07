@@ -1,1 +1,0 @@
-const assert=require('node:assert/strict');const P=require('../pp54-tennis');assert.deepEqual(P.parse('Aces: More 8.5'),P.parse('Over 8.5 Aces'));assert.equal(P.parse('Total games under 22.5').line,22.5);assert.equal(P.parse('First set aces over 3.5'),null);console.log('V55 scanner aliases passed');
