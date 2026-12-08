@@ -46,13 +46,20 @@
         const active=()=>!signal.aborted&&revision===request;
         result.replaceChildren(el('p','Checking cached sportsbook lines…'));
         try{
-          const quotes=(await PP58.saved(m)).filter(q=>PP58.marketMode(q)===mode);
+          const board=await PP58.quoteBoard(m);
+          const quotes=board.quotes.filter(q=>PP58.marketMode(q)===mode);
           if(!active())return;
           result.replaceChildren();
           if(!quotes.length){
-            result.append(el('p',mode==='games'?'No verified game lines for this match.':'No verified player props for this match.'));
+            const market=mode==='games'?'game lines':'player props';
+            const message=board.incomplete?'Some sportsbook feeds could not be checked.':!board.available?
+              'No current tennis odds have reached the shared cache.':!board.matched?
+                'The schedule has this match, but the odds feed has no matching event.':
+                'The odds feed has this match, but shows no verified '+market+'.';
+            result.append(el('p',message));
             return;
           }
+          if(board.incomplete)result.append(el('p','Some sportsbook feeds could not be checked.'));
           for(const q of quotes){
             if(!active())return;
             const total=['totalGames','totalSets'].includes(q.market);
@@ -61,7 +68,8 @@
             result.append(row);
             try{
               const v=await PP62Rating.rate(m,q,q.player,fetch,signal);
-              if(active())row.append(v?v.hitProb.toFixed(1)+'% estimated':'Rating unavailable');
+              if(active())row.append(v?v.hitProb.toFixed(1)+'% estimated':
+                PP54.shortFormat(m)?'Rating unavailable for Next Gen scoring':'Rating unavailable');
             }catch{
               if(active())row.append('Rating unavailable');
             }

@@ -1,3 +1,5 @@
+import { createHistory } from './history-cache.mjs';
+const history = createHistory();
 import { createServer } from 'node:http';
 import { readFile } from 'node:fs/promises';
 import { pathToFileURL } from 'node:url';
@@ -28,6 +30,10 @@ async function serve(req, res) {
   }
   if (url.pathname === '/healthz') return json(res, 200, { status: 'ok' });
 
+  if (url.pathname === '/api/player-history') {
+    const result = await history(url.searchParams.get('path') || '');
+    return json(res, result.status, result.data, {'Cache-Control': result.status===200&&!result.stale?'public, max-age=300':'no-store', ...(result.stale?{'X-PP-Cache':'stale'}:{})});
+  }
   const route = url.pathname.match(/^\/(?:api|\.netlify\/functions)\/([a-z-]+)$/);
   if (route) {
     const handler = functions.get(route[1]);
@@ -58,13 +64,20 @@ async function serve(req, res) {
 }
 
 export function createApp() {
-  return createServer((req, res) => {
+  let active=0;
+  const server=createServer((req, res) => {
+    if(req.url.length>4096)return json(res,414,{error:"URL too long"});
+    const api=/^\/(api|\.netlify\/functions)\//.test(req.url);
+    if(api&&(active>=24||process.memoryUsage().rss>400*1024*1024))return json(res,503,{error:"Service busy"},{"Retry-After":"5"});
+    if(api)active++;
     serve(req, res).catch(error => {
       console.error('ParlayPulse request failed:', error.name);
       if (res.headersSent) return res.end();
       json(res, 500, { error: 'Request failed' });
-    });
+    }).finally(()=>{if(api)active--;});
   });
+  server.maxConnections=128;server.requestTimeout=15000;server.headersTimeout=10000;
+  return server;
 }
 
 if (process.argv[1] && import.meta.url === pathToFileURL(process.argv[1]).href) {

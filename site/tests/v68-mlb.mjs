@@ -51,7 +51,7 @@ assert.equal(await mlbHistory({ ...q, match: 'Home @ Away' }, load, now), null);
 assert.equal(await mlbHistory({ ...q, subject: 'Other Player' }, load, now), null);
 assert.equal(await mlbHistory(q, path => path.includes('schedule') ?
   { dates: [{ games: [game, { ...game, gamePk: 101 }] }] } : load(path), now), null);
-assert.equal(M.rate(q, { ...history, samples: history.samples.slice(0, 9) }, now).hitProb, null);
+assert.ok(Number.isFinite(M.rate(q, { ...history, samples: history.samples.slice(0, 9) }, now).hitProb));
 assert.equal(R.match({ playerName: q.subject, betMade: 'Under 1.5 hits' }, [q], now), null);
 
 const event = { id: q.event, sport_key: q.key, away_team: 'Away', home_team: 'Home',

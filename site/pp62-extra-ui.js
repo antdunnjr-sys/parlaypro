@@ -1,16 +1,167 @@
-(()=>{let seq=0;const el=(tag,text)=>{const x=document.createElement(tag);x.textContent=text||'';return x};pp31ExternalBoards.push(function(league){const ticket=++seq;let panel=document.getElementById('pp62-extra');if(!panel){panel=el('section');panel.id='pp62-extra';panel.className='glass-card';panel.style.padding='16px';document.getElementById('pp31-unavailable').after(panel)}const group=['MLB','WNBA','NCAAW'].includes(league)?league:league.includes('soccer')?'Soccer':league==='Table Tennis'?league:null;panel.hidden=!group;if(!group)return false;pp31FeedStatus(panel,group,'Loading cached markets…');const mode=state.ppPlayMode;PP58.shared('extra:'+group,()=>PP62Extra.load(group)).then(data=>{window.pp62ExtraBoard(group,data);if(ticket!==seq)return;panel.replaceChildren(el('h2',group+' · cached markets'));if(group==='Soccer')panel.append(el('p',league+' · recognized competitions'));if(data.incomplete)panel.append(el('p','Incomplete cache coverage.'));const womenSoccer=new Set(['soccer_usa_nwsl','soccer_england_wsl','soccer_spain_liga_f','soccer_uefa_womens_champions_league']);
- const menSoccer=new Set(['soccer_epl','soccer_usa_mls','soccer_spain_la_liga','soccer_germany_bundesliga','soccer_italy_serie_a','soccer_france_ligue_one','soccer_uefa_champs_league','soccer_uefa_europa_league']);
- const rows=data.rows.filter(q=>q.game===(mode==='games')&&(group!=='Soccer'||
- (league.startsWith('Women')?womenSoccer:menSoccer).has(q.key)));if(group==='NCAAW'&&!rows.length){
- panel.append(el('p','No fresh women’s college basketball game lines in the shared odds cache.'));pp31Scores(panel,league);return;
-}if(group==='Table Tennis'&&!rows.length){
- const why=!data.entries?'The shared odds cache has no table tennis feed entries.':
-  mode==='games'?'No fresh table tennis game lines are available.':'No fresh table tennis player props are available.';
- panel.append(el('p',why));pp31Scores(panel,league);return;
-}const select=el('select');select.add(new Option('All games',''));for(const match of [...new Set(rows.map(q=>q.match))])select.add(new Option([match,rows.find(q=>q.match===match)?.competition].filter(Boolean).join(' · '),match));panel.append(select);const market=el('select');market.add(new Option('All markets',''));for(const k of [...new Set(rows.map(q=>q.market))])market.add(new Option(k,k));panel.append(market);const result=el('div');panel.append(result);function show(){result.replaceChildren();const filtered=rows.filter(q=>(!select.value||q.match===select.value)&&(!market.value||q.market===market.value));if(!filtered.length){result.append(el('p','No verified cached quotes available.'));if(['MLB','WNBA'].includes(league))pp31Scores(result,league);}for(const q of filtered){const row=el('article');row.className='glass-card';row.style.padding='10px';const R=PP62ExtraRating,v=PP63Models.rate(q,PP63History.get(q));row.append(el('strong',R.subject(q)+' · '+R.text(q)),el('p',q.match+' · '+q.book+' · '+q.price+' · '+v.rating+(v.hitProb==null?'':' · '+v.hitProb+'% estimated')+' — '+v.detail));const rating=row.lastChild;const canRate=group!=='Table Tennis'||q.market==='h2h';if(canRate)PP63History.load(q).then(h=>{if(!h)return;const v=PP63Models.rate(q,h);if(group==='Table Tennis'&&Number.isFinite(v.hitProb)&&!add.isConnected)row.append(add);rating.textContent=q.match+' · '+q.book+' · '+q.price+' · '+v.rating+(v.hitProb==null?'':' · '+v.hitProb+'% estimated')+' — '+v.detail});const add=el('button','Add to parlay');add.className='v29-btn';add.onclick=()=>v29Add(R.subject(q),R.text(q),q);if(group!=='Table Tennis'||Number.isFinite(v.hitProb))row.append(add);result.append(row)}}select.onchange=market.onchange=show;show()}).catch(error=>{
- if(ticket!==seq)return;
- pp31FeedStatus(panel,group+' · cached markets',
- [429,503].includes(error?.status)?'The odds cache is busy. Try again shortly.':'Cached markets unavailable.',renderDataDirectory);
- if(['MLB','WNBA','NCAAW','Table Tennis'].includes(league))pp31Scores(panel,league);
-});return true;});})();
+(() => {
+  let sequence = 0;
+  const element = (tag, text = '') => {
+    const node = document.createElement(tag);
+    node.textContent = text;
+    return node;
+  };
+  const load = group => PP58.shared('extra:' + group, () => PP62Extra.load(group));
 
+  async function showSchedule(panel, group, league, competition, ticket, data) {
+    if (!['Table Tennis', 'MLB', 'Soccer'].includes(group)) {
+      pp31Scores(panel, league);
+      return;
+    }
+    const schedule = element('section');
+    schedule.append(element('h3', 'Scores and schedule'));
+    const status = element('p', 'Loading schedule…');
+    status.setAttribute('role', 'status');
+    schedule.append(status);
+    panel.append(schedule);
+
+    function showMatches(matches) {
+      const list = element('ul');
+      for (const match of matches) {
+        const when = new Date(match.date).toLocaleString('en-US', {
+          timeZone: 'America/New_York', month: 'short', day: 'numeric',
+          hour: 'numeric', minute: '2-digit', timeZoneName: 'short'
+        });
+        list.append(element('li', [match.name, match.match, match.status || when].filter(Boolean).join(' · ')));
+      }
+      schedule.append(list);
+    }
+
+    try {
+      if (group === 'Table Tennis') {
+        const snapshot = await PP58.shared('extra-table-tennis-scores', () =>
+          PP74TableTennis.load(fetch, async () => ({rows: []})), 30000);
+        if (ticket !== sequence) return;
+        const {scores} = snapshot;
+        const cachedSchedule = PP74TableTennis.upcoming(data?.rows ?? []);
+        const matches = scores.matches.map(match => ({
+          name: match.tournament, date: match.date,
+          match: match.sides.map(side => side.name + (side.score == null ? '' : ' ' + side.score)).join(' vs '),
+          status: match.status === 'finished' ? 'Final' : match.status === 'live' ?
+            (scores.stale ? 'Last reported in play' : 'Live') : ''
+        }));
+        status.textContent = matches.length ? [
+          scores.source, scores.stale && 'Last available update', scores.partial && 'Partial feed'
+        ].filter(Boolean).join(' · ') : cachedSchedule.length ? 'Upcoming matches from the odds feed.' :
+          scores.status === 'ok' ? 'No matches listed today.' : 'The score feed is temporarily unavailable.';
+        showMatches(matches.length ? matches : cachedSchedule);
+        return;
+      }
+      const result = await PP58.shared('extra-schedule:' + league + ':' + competition,
+        () => PP62Extra.scoreboards(league, competition));
+      if (ticket !== sequence) return;
+      status.textContent = result.matches.length ? (result.partial ? 'ESPN · Partial schedule' : 'ESPN') :
+        !result.available ? 'The schedule feed is temporarily unavailable.' :
+        result.partial ? 'No matches in the available score feeds.' :
+        group === 'MLB' ? 'No MLB games scheduled today.' : 'No matches listed today.';
+      if (result.matches.length) showMatches(result.matches);
+    } catch {
+      if (ticket === sequence) status.textContent = 'The schedule feed is temporarily unavailable.';
+    }
+  }
+
+  function showMarkets(panel, rows, group) {
+    const filters = element('div');
+    filters.className = 'pp36-strip';
+    const select = element('select');
+    select.setAttribute('aria-label', 'Game');
+    select.add(new Option('All games', ''));
+    const games = new Map(rows.map(q => {
+      const identity = JSON.stringify([q.key, q.match, q.start]);
+      return [identity, q];
+    }));
+    for (const [identity, quote] of games) {
+      select.add(new Option([quote.match, quote.competition].filter(Boolean).join(' · '), identity));
+    }
+    const market = element('select');
+    market.setAttribute('aria-label', 'Market');
+    market.add(new Option('All markets', ''));
+    for (const key of new Set(rows.map(q => q.market))) market.add(new Option(key, key));
+    filters.append(select, market);
+    const results = element('div');
+    panel.append(filters, results);
+
+    function show() {
+      results.replaceChildren();
+      const filtered = rows.filter(q =>
+        (!select.value || select.value === JSON.stringify([q.key, q.match, q.start])) &&
+        (!market.value || q.market === market.value));
+      if (!filtered.length) results.append(element('p', 'No quotes match those filters.'));
+      for (const q of filtered) {
+        const row = element('article');
+        row.className = 'glass-card';
+        row.style.padding = '10px';
+        const rating = PP62ExtraRating;
+        const describe = v => q.match + ' · ' + q.book + ' · ' + q.price + ' · ' +
+          v.rating + (v.hitProb == null ? '' : ' · ' + v.hitProb + '% estimated') + ' — ' + v.detail;
+        const initial = PP63Models.rate(q, PP63History.get(q));
+        const detail = element('p', describe(initial));
+        row.append(element('strong', rating.subject(q) + ' · ' + rating.text(q)), detail);
+        const add = element('button', 'Add to parlay');
+        add.type = 'button';
+        add.className = 'v29-btn';
+        add.onclick = () => v29Add(rating.subject(q), rating.text(q), q);
+        if (group !== 'Table Tennis' || Number.isFinite(initial.hitProb)) row.append(add);
+        if (group !== 'Table Tennis' || q.market === 'h2h') {
+          PP63History.load(q).then(history => {
+            if (!history || !row.isConnected) return;
+            const updated = PP63Models.rate(q, history);
+            detail.textContent = describe(updated);
+            if (group === 'Table Tennis' && Number.isFinite(updated.hitProb) && !add.isConnected) row.append(add);
+          }).catch(() => {});
+        }
+        results.append(row);
+      }
+    }
+
+    select.onchange = market.onchange = show;
+    show();
+  }
+
+  pp31ExternalBoards.push(function (league) {
+    const ticket = ++sequence;
+    let panel = document.getElementById('pp62-extra');
+    if (!panel) {
+      panel = element('section');
+      panel.id = 'pp62-extra';
+      panel.className = 'glass-card';
+      panel.style.padding = '16px';
+      document.getElementById('pp31-unavailable').after(panel);
+    }
+    const group = ['MLB', 'WNBA', 'NCAAW', 'Table Tennis'].includes(league) ? league :
+      league.endsWith('soccer') ? 'Soccer' : null;
+    panel.hidden = !group;
+    if (!group) return false;
+
+    const mode = state.ppPlayMode;
+    const competition = group === 'Soccer' ? pp31Comp : 'All competitions';
+    const soccerKeys = group === 'Soccer' ? new Set(PP62Extra.competitions(league)
+      .filter(c => competition === 'All competitions' || c.name === competition).map(c => c.key)) : null;
+    const title = league + ' · ' + (mode === 'games' ? 'Game lines' : 'Player props');
+    pp31FeedStatus(panel, title, 'Loading markets…');
+    load(group).then(data => {
+      window.pp62ExtraBoard(group, data);
+      if (ticket !== sequence) return;
+      const rows = data.rows.filter(q => q.game === (mode === 'games') && (!soccerKeys || soccerKeys.has(q.key)));
+      panel.replaceChildren(element('h2', title));
+      if (data.incomplete) panel.append(element('p', 'Some odds sources could not be checked.'));
+      if (rows.length) {
+        showMarkets(panel, rows, group);
+      } else {
+        panel.append(element('p', mode === 'games' ? 'No verified odds for this selection.' :
+          'No verified player props for this selection.'));
+        showSchedule(panel, group, league, competition, ticket, data);
+      }
+    }).catch(error => {
+      if (ticket !== sequence) return;
+      pp31FeedStatus(panel, title, [429, 503].includes(error?.status) ?
+        'The odds feed is busy. Try again shortly.' : 'The odds feed is temporarily unavailable.', renderDataDirectory);
+      showSchedule(panel, group, league, competition, ticket);
+    });
+    return true;
+  });
+})();

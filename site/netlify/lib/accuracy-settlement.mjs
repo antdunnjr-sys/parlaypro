@@ -1,3 +1,4 @@
+import {supportsPro,finalProResult} from './pro-prop-result.mjs';
 import audit from '../../pp66-audit.js';
 import { finalMlbResult, supportsMlbProp } from './mlb-prop-data.mjs';
 
@@ -12,20 +13,20 @@ const scoreboards = new Map(Object.entries({
   soccer_france_ligue_one: 'soccer/fra.1'
 }));
 
-export function settleQuote({ fetcher = fetch, mlb = finalMlbResult, now = Date.now() } = {}) {
+export function settleQuote({ fetcher = fetch, mlb = finalMlbResult, pro = q=>finalProResult(q,fetcher), now = Date.now() } = {}) {
   const boards = new Map();
   return async row => {
     const q = row.quote;
     const time = Date.parse(row.starts_at);
     if (!q || q.key !== row.sport || q.market !== row.market || Date.parse(q.start) !== time ||
         !(time < now)) return null;
-    if (supportsMlbProp(q)) {
+    if (supportsMlbProp(q) || supportsPro(q)) {
       const side = String(q.side).toLowerCase();
       if (!['over', 'under'].includes(side) || !Number.isFinite(q.line) ||
           q.line < 0 || !Number.isInteger(q.line * 2)) return null;
-      const value = await mlb(q);
+      const value = await (supportsPro(q)?pro(q):mlb(q));
       if (value === 'void') return 'void';
-      if (!Number.isSafeInteger(value) || value < 0) return null;
+      if (!Number.isSafeInteger(value) || (supportsMlbProp(q) && value < 0)) return null;
       const delta = (value - q.line) * (side === 'under' ? -1 : 1);
       return delta > 0 ? 'win' : delta < 0 ? 'loss' : 'push';
     }

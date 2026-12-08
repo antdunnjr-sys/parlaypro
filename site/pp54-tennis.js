@@ -33,6 +33,7 @@ function scoreboard(body,tour){
 }
 function matches(body,tour){return scoreboard(body,tour).matches.filter(m=>m.state==='pre'&&Date.parse(m.date)>Date.now());}
 function resolve(events,name){let found=[...new Map(events.filter(m=>m.names.some(n=>norm(n)===norm(name))).map(m=>[m.tour+':'+m.id,m])).values()];if(found.length!==1)return null;let m=found[0];return {...m,player:m.names.findIndex(n=>norm(n)===norm(name))};}
-function verified(m){return ['Hard','Clay','Grass','Carpet'].includes(m.surface)&&[3,5].includes(m.best)&&[7,10].includes(m.target)&&[7,10].includes(m.finalTarget);}
-root.PP54={parse,matches,scoreboard,resolve,verified};if(typeof module!=='undefined')module.exports=root.PP54;
+function shortFormat(m){return /nextgenatp|atpnextgen/.test(norm(m?.tournament));}
+function verified(m){return !shortFormat(m)&&['Hard','Clay','Grass','Carpet'].includes(m.surface)&&[3,5].includes(m.best)&&[7,10].includes(m.target)&&[7,10].includes(m.finalTarget);}
+root.PP54={parse,matches,scoreboard,resolve,verified,shortFormat};if(typeof module!=='undefined')module.exports=root.PP54;
 })(typeof window==='undefined'?globalThis:window);
