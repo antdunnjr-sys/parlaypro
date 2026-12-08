@@ -48,7 +48,7 @@
           scores.source, scores.stale && 'Last available update', scores.partial && 'Partial feed'
         ].filter(Boolean).join(' · ') : cachedSchedule.length ? 'Upcoming matches from the odds feed.' :
           scores.status === 'ok' ? 'No matches listed today.' : 'The score feed is temporarily unavailable.';
-        if(scores.matches.length) PP97TT.cards(schedule,scores.matches,data?.rows??[],scores.stale,history); else showMatches(cachedSchedule);
+        if(scores.matches.length) PP97TT.cards(schedule,scores.matches,data?.rows??[],scores.stale,history,scores); else showMatches(cachedSchedule);
         return;
       }
       const result = await PP58.shared('extra-schedule:' + league + ':' + competition,
@@ -122,7 +122,8 @@
     show();
   }
 
-  pp31ExternalBoards.push(function (league) {
+  let ttBusy=false;
+  function externalBoard(league) {
     const ticket = ++sequence;
     let panel = document.getElementById('pp62-extra');
     if (!panel) {
@@ -142,11 +143,15 @@
     const soccerKeys = group === 'Soccer' ? new Set(PP62Extra.competitions(league)
       .filter(c => competition === 'All competitions' || c.name === competition).map(c => c.key)) : null;
     const title = league + ' · ' + (mode === 'games' ? 'Game lines' : 'Player props');
-    pp31FeedStatus(panel, title, 'Loading markets…');
+    const preserve=group==='Table Tennis'&&panel.dataset.ttMode===mode&&!!panel.querySelector('.pp97-grid');
+    if(!preserve)pp31FeedStatus(panel, title, 'Loading markets…');
+    if(group==='Table Tennis')panel.dataset.ttMode=mode;else delete panel.dataset.ttMode;
+    if(group==='Table Tennis')ttBusy=true;
     load(group).then(data => {
       window.pp62ExtraBoard(group, data);
       if (ticket !== sequence) return;
       const rows = data.rows.filter(q => q.game === (mode === 'games') && (!soccerKeys || soccerKeys.has(q.key)));
+      if(group==='Table Tennis'){const next=element('section');next.append(element('h2',title));if(data.incomplete)next.append(element('p','Some odds sources could not be checked.'));return showSchedule(next,group,league,competition,ticket,data).then(()=>{if(ticket===sequence&&state.activeTab==='data'&&pp31League==='Table Tennis'){if(!preserve||next.querySelector('.pp97-grid'))panel.replaceChildren(...next.childNodes);}});}
       panel.replaceChildren(element('h2', title));
       if (data.incomplete) panel.append(element('p', 'Some odds sources could not be checked.'));
       if (group === 'Table Tennis') {
@@ -159,11 +164,13 @@
         showSchedule(panel, group, league, competition, ticket, data);
       }
     }).catch(error => {
-      if (ticket !== sequence) return;
+      if (ticket !== sequence||preserve) return;
       pp31FeedStatus(panel, title, [429, 503].includes(error?.status) ?
         'The odds feed is busy. Try again shortly.' : 'The odds feed is temporarily unavailable.', renderDataDirectory);
       showSchedule(panel, group, league, competition, ticket);
-    });
+    }).finally(()=>{if(group==='Table Tennis')ttBusy=false;});
     return true;
-  });
+  }
+  pp31ExternalBoards.push(externalBoard);
+  setInterval(()=>{if(!ttBusy&&!document.hidden&&state.activeTab==='data'&&pp31League==='Table Tennis')externalBoard('Table Tennis');},30000);
 })();

@@ -1193,13 +1193,15 @@ let ppSearchTimer;function ppSearchRender(){clearTimeout(ppSearchTimer);ppSearch
     function formatTimeOnly(d = new Date()) {
       return d.toLocaleTimeString(undefined, { hour: 'numeric', minute: '2-digit', second: '2-digit' });
     }
+    let pp105RolloverDay="", pp105RolloverAt=0;
     function updateLiveClockDisplay() {
       const now = new Date();
       const el = document.getElementById('header-live-clock');
       if (el) el.textContent = `• ${formatLiveDateTime(now)}`;
       const curKey = getLocalDateKey(now);
-      if (liveData.date && liveData.date !== curKey && liveData.NBA.mode !== 'SYNCING') {
-        syncLiveSlate(true, true);
+      if (liveData.date && liveData.date !== curKey && !document.hidden && !window.ppBusy && (pp105RolloverDay!==curKey || Date.now()-pp105RolloverAt>=300000)) {
+        pp105RolloverDay=curKey; pp105RolloverAt=Date.now();
+        syncLiveSlate(true, false).catch(()=>{});
       }
     }
     function clamp(v, lo, hi) { return Math.max(lo, Math.min(hi, v)); }
@@ -4784,30 +4786,35 @@ const v29Leagues={NBA:'basketball/nba',WNBA:'basketball/wnba',NFL:'football/nfl'
 let pp94BoardAt=0;let v29League='NBA',v29Ticket=0,ppLiveAbort,ppLiveFilter='All games',ppLiveEvents=[],ppLiveDay='',ppTennisTournaments=[];
 function ppLiveRender(){const host=document.getElementById('v29-live-results');const legs=(state.slips||[]).filter(s=>!s.outcome||['ACTIVE','PENDING'].includes(s.outcome)).flatMap(s=>s.legs||[]);const norm=x=>String(x||'').toUpperCase().replace(/[^A-Z0-9]/g,'');const cards=ppLiveEvents.map(e=>{const c=e.competitions?.[0]?.competitors||[];const names=c.map(x=>norm(x.team?.abbreviation));const matched=legs.filter(l=>l.sport===v29League&&l.predictionDate&&String(l.predictionDate).replace(/-/g,'')===ppLiveDay&&names.length===2&&names.every(n=>n&&norm(l.matchup).includes(n)));return {e,c,matched};});cards.sort((a,b)=>Number(b.matched.length>0)-Number(a.matched.length>0));const shown=cards.filter(x=>ppLiveFilter==='All games'||(ppLiveFilter==='My parlays'?x.matched.length:x.e.status?.type?.state==='in'));host.innerHTML=`<div class="pp35-counts"><span>${cards.length} games</span><span>${cards.filter(x=>x.matched.length).length} tracked games</span><span>${cards.reduce((a,x)=>a+x.matched.length,0)} matched legs</span></div><div class="pp35-filters">${['All games','My parlays','Live now'].map(f=>`<button class="v29-btn" aria-pressed="${f===ppLiveFilter}" onclick="ppLiveFilter='${f}';ppLiveRender()">${f}</button>`).join('')}</div><div class="pp35-grid">${shown.map(({e,c,matched})=>`<article class="pp35-card"><small>${esc(v29League)} · ${esc(e.status?.type?.detail||'Status unavailable')}</small>${c.map(t=>`<div class="pp35-score"><span>${esc(t.team?.shortDisplayName||t.athlete?.displayName||t.team?.abbreviation||'Competitor')}</span><strong>${esc(t.score??'—')}</strong></div>`).join('')}<div class="pp35-legs">${matched.length?matched.map(l=>`<p>${esc(l.name)} · ${esc(l.description||l.market)}<br><small>${esc(l.legOutcome&&l.legOutcome!=='PENDING'?l.legOutcome:'Live player statistic not connected')}</small></p>`).join(''):'<small>No verified tracked legs</small>'}</div><details><summary>Game details</summary><p>${esc(e.name||e.shortName||'')}</p></details></article>`).join('')}</div>${shown.length?'':'<p>No matching games reported.</p>'}<small>ESPN · Retrieved ${esc(new Date().toLocaleTimeString())} · No live odds</small>`;}
 async function v29Live(league=v29League){v29League=league;const ticket=++v29Ticket;ppLiveAbort?.abort();ppLiveAbort=new AbortController();const host=document.getElementById('v29-live-results');pp39Selectors(league);if(league==='Table Tennis'){
- host.textContent='Loading table tennis…';
+ if(host.dataset.ttBoard!=='1'||!host.querySelector('.pp97-grid'))host.textContent='Loading table tennis…';
+ host.dataset.ttBoard='1';
  const [data,history]=await Promise.all([PP74TableTennis.load(),PP74TableTennis.history()]);
- if(ticket!==v29Ticket)return;
+ if(ticket!==v29Ticket||state.activeTab!=='live')return;
+ if(data.scores.status!=='ok'&&host.querySelector('.pp97-grid')){let notice=host.querySelector('.pp105-delay');if(!notice){notice=document.createElement('p');notice.className='pp105-delay';host.prepend(notice);}notice.textContent='Score update delayed · showing previous snapshot';return;}
+ const target=document.createElement('div');
  const heading=document.createElement('h3');heading.textContent='Table Tennis';
- host.replaceChildren(heading);
+ target.append(heading);
  const append=(parent,tag,text)=>{const el=document.createElement(tag);el.textContent=text;parent.append(el);return el};
  if(data.scores.status==='ok'){
-  if(data.scores.source)append(host,'p',data.scores.source+(data.scores.fetchedAt?' · '+new Date(data.scores.fetchedAt).toLocaleString():''));
-  if(!data.scores.matches.length)append(host,'p','No matches in today’s score feed.');
-  if(data.scores.partial)append(host,'p','Showing the first page of today’s score feed.');
-  if(data.scores.stale)append(host,'p','Showing the last available Setka Cup score update.');
-  PP97TT.cards(host,[...data.scores.matches].sort((a,b)=>Number(b.status==='live')-Number(a.status==='live')),data.rows,data.scores.stale,history,data.scores);
+  if(data.scores.source)append(target,'p',data.scores.source+(data.scores.fetchedAt?' · '+new Date(data.scores.fetchedAt).toLocaleString():''));
+  if(!data.scores.matches.length)append(target,'p','No matches in today’s score feed.');
+  if(data.scores.partial)append(target,'p','Showing the first page of today’s score feed.');
+  if(data.scores.stale)append(target,'p','Showing the last available Setka Cup score update.');
+  PP97TT.cards(target,[...data.scores.matches].sort((a,b)=>Number(b.status==='live')-Number(a.status==='live')),data.rows,data.scores.stale,history,data.scores,"live");
   if(!data.scores.stale)window.PP98TT?.settleBoard([...history,...data.scores.matches]);
  }else{
-  append(host,'p',data.scores.status==='unconfigured'?'Table tennis scores are unavailable in this preview.':'The table tennis score feed is temporarily unavailable.');
+  append(target,'p',data.scores.status==='unconfigured'?'Table tennis scores are unavailable in this preview.':'The table tennis score feed is temporarily unavailable.');
  }
- if(data.scheduled.length){
-  append(host,'h3','Upcoming matches from cached odds');
-  for(const m of data.scheduled)append(host,'p',[m.match,m.tournament,new Date(m.date).toLocaleString()].filter(Boolean).join(' · '));
+ if(data.scores.status!=='ok'&&data.scheduled.length){
+  append(target,'h3','Upcoming matches from cached odds');
+  for(const m of data.scheduled)append(target,'p',[m.match,m.tournament,new Date(m.date).toLocaleString()].filter(Boolean).join(' · '));
  }else if(data.scores.status!=='ok'){
-  append(host,'p','The shared odds cache has no upcoming table tennis matches.');
+  append(target,'p','The shared odds cache has no upcoming table tennis matches.');
  }
+ host.replaceChildren(...target.childNodes);
  return;
 }
+delete host.dataset.ttBoard;
 if(!v29Leagues[league]){host.textContent='Score feed unavailable.';return;}try{const date=new Intl.DateTimeFormat('en-CA',{timeZone:'America/New_York',year:'numeric',month:'2-digit',day:'2-digit'}).formatToParts(new Date());const day=['year','month','day'].map(k=>date.find(x=>x.type===k).value).join('');if(ppLiveDay&&ppLiveDay!==day){ppLiveEvents=[];ppLiveDay='';host.textContent='Loading today’s scores…';}const r=await fetch('/api/live-scoreboard?'+new URLSearchParams({path:v29Leagues[league],day}),{signal:AbortSignal.any([ppLiveAbort.signal,AbortSignal.timeout(10000)])});if(!r.ok)throw Error();const packet=await r.json(),j=packet.payload;if(ticket!==v29Ticket)return;if(!Array.isArray(j?.events))throw Error();if(!Number.isFinite(packet.fetchedAt)||Date.now()-packet.fetchedAt>=900000)throw Error('Expired scores');pp94BoardAt=packet.fetchedAt;pp36Retrieved=(packet.stale?'Delayed · last retrieved ':'Retrieved ')+new Date(packet.fetchedAt).toLocaleTimeString()+(j.partial?' · Schedule may be incomplete':'');if(['ATP','WTA'].includes(league)){
  const tennis=PP54.scoreboard(j,league);
  ppLiveEvents=tennis.matches.map(m=>m.card);
@@ -5004,5 +5011,5 @@ const d=document.getElementById('pp40-search-dialog'),q=document.getElementById(
 .pp41-fields{display:grid;grid-template-columns:repeat(auto-fit,minmax(140px,1fr));gap:10px}.pp41-fields label{display:flex;flex-direction:column;gap:5px;font-size:12px;color:#bbb;min-width:0}.pp41-fields select{width:100%;min-width:0;background:#202020;color:#ededed;border:1px solid #444;border-radius:9px;padding:10px;min-height:42px}.pp41-bar{display:flex;justify-content:space-between;align-items:center;gap:8px;flex-wrap:wrap}.pp41-bar .pp31-strip:last-child[aria-label="Cards per row"]{margin-left:auto}.pp41-bar [aria-label="Cards per row"]:before{content:'Cards per row';align-self:center;font-size:11px;color:#bbb}#pp-bottom{display:flex!important;z-index:60}#pp-bottom .pp-scan{background:#ededed!important;color:#151515!important}#pp-bottom button[aria-pressed=true],#pp38-side button[aria-current=true]{color:#151515!important;background:#ededed!important}body{padding-bottom:calc(86px + env(safe-area-inset-bottom))!important}body.pp41-data header div:has(>button.sport-switch-btn),body.pp41-live header div:has(>button.sport-switch-btn){display:none!important}@media(min-width:1100px){#pp38-side{bottom:76px}#pp-bottom{left:220px}body.pp40-collapsed #pp-bottom{left:64px}}@media(max-width:480px){.pp41-fields{grid-template-columns:repeat(2,minmax(0,1fr))}#pp-bottom{gap:3px;padding-inline:5px}#pp-bottom button{min-width:0;font-size:10px}}
 </style><script>const pp41Switch=switchTab;function pp41Sync(){document.body.classList.toggle('pp41-data',state.activeTab==='data');document.body.classList.toggle('pp41-live',state.activeTab==='live')}switchTab=function(t){pp41Switch(t);pp41Sync()};window.switchTab=switchTab;pp41Sync();document.addEventListener('DOMContentLoaded',pp41Sync);</script><style>#pp43-tennis[hidden]{display:none!important}</style><script src="/pp58-data.js"></script><script src="/pp62-rating.js"></script><script src="/pp43-ui.js"></script><script src="/pp54-tennis.js"></script><script src="/pp54-ui.js"></script><script src="/pp56-settlement.js"></script><script src="/pp59-edit.js"></script><style>#pp62-extra[hidden]{display:none!important}</style><script src="/pp62-extra.js"></script><script src="/pp74-table-tennis.js"></script><script src="/pp97-tt.js"></script><script src="/pp98-tt.js"></script><script src="/pp62-extra-rating.js"></script><script src="/pp64-calibration.js"></script><script src="/pp63-models.js"></script><script src="/pp63-history.js"></script><script src="/pp62-extra-scanner.js"></script><script src="/pp62-extra-ui.js"></script><script src="/pp65-validation.js"></script><script src="/pp66-audit.js"></script><script src="/pp71-accuracy.js"></script><script src="/pp71-cloud.js"></script><script src="/pp66-live.js"></script><script src="/pp81-ui.js"></script><script src="/pp90-ui.js"></script><script src="/pp96-live.js"></script><style id="pp92-live-cleanup">
 #v29-live-results .pp36-card{aspect-ratio:auto;min-height:128px;height:auto;gap:8px} #v29-live-results .pp36-card footer{margin-top:8px} #pp36-detail .pp36-score{display:flex;align-items:center;gap:10px;padding:6px 0} #pp36-detail .pp36-score img{width:28px;height:28px;object-fit:contain} #pp36-detail .pp36-score strong{margin-left:auto} #pp36-detail .pp92-scoreboard{padding:12px;margin:12px 0;background:#151515;border:1px solid #383838;border-radius:12px} #pp36-detail .pp92-team{margin-top:20px} #pp36-detail .pp92-team h3{font-size:16px;font-weight:700;margin-bottom:8px} #pp36-detail .pp92-team h4{font-size:13px;color:#bbb;margin:12px 0 6px} #pp36-detail .pp92-table{max-width:100%;overflow-x:auto;border:1px solid #383838;border-radius:8px} #pp36-detail .pp92-table th:first-child{position:sticky;left:0;background:#202020;z-index:1} #pp36-detail .pp92-table td,#pp36-detail .pp92-table th:not(:first-child){text-align:right;font-variant-numeric:tabular-nums} #pp36-detail .pp92-table small{color:#aaa} @media(max-width:640px){#pp36-detail{padding:12px} #v29-live-results .pp36-card{min-height:112px}}
-</style><style>.pp97-grid{display:grid;grid-template-columns:repeat(auto-fit,minmax(min(100%,320px),1fr));gap:12px}.pp97-card{padding:14px;min-width:0}.pp97-sides{display:grid;grid-template-columns:1fr 1fr;gap:12px;text-align:center;margin:12px 0}.pp97-sides strong{overflow-wrap:anywhere}.pp97-card details small{display:block}.pp97-card details p{margin:8px 0}.pp97-card summary{cursor:pointer;color:#55dfa5}.pp98-prob{height:8px;border-radius:8px;background:#64748b;overflow:hidden;margin:8px 0}.pp98-prob>div{height:100%;background:#39d99a}.pp97-card h2{font-size:1.6rem;font-weight:700}.pp97-card details{margin-top:12px}</style></body>
+</style><style>.pp97-grid{display:grid;grid-template-columns:repeat(auto-fit,minmax(min(100%,320px),1fr));gap:12px}.pp97-card{padding:14px;min-width:0}.pp97-sides{display:grid;grid-template-columns:1fr 1fr;gap:12px;text-align:center;margin:12px 0}.pp97-sides strong{overflow-wrap:anywhere}.pp97-card details small{display:block}.pp97-card details p{margin:8px 0}.pp97-card summary{cursor:pointer;color:#55dfa5}.pp98-prob{height:8px;border-radius:8px;background:#64748b;overflow:hidden;margin:8px 0}.pp98-prob>div{height:100%;background:#39d99a}.pp97-card h2{font-size:1.6rem;font-weight:700}.pp97-card details{margin-top:12px}.pp97-grid{align-items:start}.pp97-card small{display:block;line-height:1.5}.pp102-compare{width:100%}.pp102-dialog{color:#eee;background:#171b20;border:1px solid #69717a;border-radius:16px;width:min(720px,94vw);max-height:85dvh;overflow:auto;padding:20px;margin:auto}.pp102-dialog::backdrop{background:#000b}.pp102-dialog table{width:100%;table-layout:fixed;border-collapse:collapse;margin:12px 0}.pp102-dialog th,.pp102-dialog td{padding:9px 4px;border-bottom:1px solid #444;text-align:center;overflow-wrap:anywhere;font-size:13px}.pp102-dialog h2,.pp102-dialog h3{margin:12px 0}.pp102-edge{color:#55dfa5;font-weight:bold} .pp104-track{height:5px;background:#414952;border-radius:4px;overflow:hidden;margin-top:5px}.pp104-track>div{height:100%;background:#87929d}.pp104-track>div.pp104-leading{background:#55dfa5}.pp97-card{cursor:pointer}</style></body>
 </html>

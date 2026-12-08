@@ -9,7 +9,7 @@ export function createHistoryHandler({load=setkaBoard,now=Date.now,archive=store
   if(event.httpMethod&&event.httpMethod!=='GET')return reply(405,{error:'Method not allowed'});
   if(cached&&now()-cached.fetchedAt<300000)return reply(200,cached);
   if(!pending&&now()>=retryAt){pending=(async()=>{
-   const dates=Array.from({length:4},(_,i)=>setkaDate(now()-(i+1)*86400000));
+   const dates=Array.from({length:5},(_,i)=>setkaDate(now()-i*86400000));
    const results=[];for(let i=0;i<dates.length;i+=2)results.push(...await Promise.allSettled(dates.slice(i,i+2).map(d=>load(d))));
    const rows=new Map();for(const r of results)if(r.status==='fulfilled')for(const m of r.value)if(m.status==='finished'&&m.winnerId!=null)rows.set(m.id,m);
    const archived=await archive.history();for(const m of archived)if(m.status==='finished'&&m.winnerId!=null){const fresh=rows.get(m.id);rows.set(m.id,fresh?{...m,...fresh}:m);}
@@ -23,4 +23,4 @@ export function createHistoryHandler({load=setkaBoard,now=Date.now,archive=store
  };
 }
 const originalHandler=createHistoryHandler();
-export const handler=async(event={})=>{const result=await originalHandler(event);if(event.httpMethod&&event.httpMethod!=='GET'||!sportsFeed.metrics().configured)return result;sportsFeed.refreshHistory();const data=JSON.parse(result.body);const rows=new Map((data.matches??[]).map(m=>[m.id,m]));for(const m of sportsFeed.history())if(m.status==='finished'&&m.winnerId!=null)rows.set(m.id,m);if(!rows.size)return result;const matches=[...rows.values()].sort((a,b)=>Date.parse(b.date)-Date.parse(a.date)).slice(0,4000);return {...result,statusCode:200,body:JSON.stringify({...data,matches,coverage:coverage(matches),fetchedAt:data.fetchedAt??Date.now(),partial:!!data.partial||sportsFeed.metrics().partial,sportsapi:sportsFeed.metrics()})};};
+export const handler=async(event={})=>{if(!event.httpMethod||event.httpMethod==='GET')sportsFeed.refreshHistory();const result=await originalHandler(event);if(event.httpMethod&&event.httpMethod!=='GET'||!sportsFeed.metrics().configured)return result;sportsFeed.refreshHistory();const data=JSON.parse(result.body);const rows=new Map((data.matches??[]).map(m=>[m.id,m]));for(const m of sportsFeed.history())if(m.status==='finished'&&m.winnerId!=null)rows.set(m.id,m);if(!rows.size)return result;const matches=[...rows.values()].sort((a,b)=>Date.parse(b.date)-Date.parse(a.date)).slice(0,4000);return {...result,statusCode:200,body:JSON.stringify({...data,matches,coverage:coverage(matches),fetchedAt:data.fetchedAt??Date.now(),partial:!!data.partial||sportsFeed.metrics().partial,sportsapi:sportsFeed.metrics()})};};
