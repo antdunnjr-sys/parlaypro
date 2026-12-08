@@ -25,6 +25,12 @@ export function parseMatches(body) {
     partial: !!body.meta?.next_page || !!body.meta?.next_cursor };
 }
 
+// Merge exact normalized participants, competition and start time only.
+export function mergeMatches(publicRows,premiumRows){
+ const norm=x=>String(x??'').normalize('NFKD').replace(/\p{M}/gu,'').toLowerCase().replace(/[^a-z0-9]+/g,' ').trim();
+ const key=m=>JSON.stringify([norm(m.tournament),Date.parse(m.date),m.sides.map(x=>norm(x.name)).sort()]);
+ const rows=new Map();for(const m of [...publicRows,...premiumRows]){const k=key(m),old=rows.get(k);if(!old||(['scheduled','unconfirmed'].includes(old.status)&&['live','finished'].includes(m.status))||(old.status===m.status&&m.sides.every(x=>x.score!==null)))rows.set(k,m);}return [...rows.values()].sort((a,b)=>Date.parse(a.date)-Date.parse(b.date));
+}
 export function createHandler({key = () => process.env.TABLE_TENNIS_API_KEY,
   fetcher = fetch, now = () => Date.now(), memo = new Map(), publicFeed = setkaBoard} = {}) {
   const response = (statusCode, data) => ({
@@ -79,7 +85,7 @@ export function createHandler({key = () => process.env.TABLE_TENNIS_API_KEY,
       if(premium.status!=='fulfilled'&&publicData.status!=='fulfilled')return response(502,{status:'unavailable'});
       return response(200,{status:'ok',
         source:premium.status==='fulfilled'?(publicData.status==='fulfilled'?'Table Tennis API and Setka Cup':'Table Tennis API'):'Setka Cup',
-        matches:[...(publicData.value?.matches??[]),...(premium.value?.matches??[])],
+        matches:mergeMatches(publicData.value?.matches??[],premium.value?.matches??[]),
         partial:!!premium.value?.partial,stale:!!publicData.value?.stale,fetchedAt:publicData.value?.fetchedAt});
     } catch {
       return response(502,{status:'unavailable'});

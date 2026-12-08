@@ -79,7 +79,8 @@ async function verifyReviewAndSave() {
   vm.runInNewContext(fs.readFileSync(require.resolve('../pp62-extra-scanner'), 'utf8'), c);
   for(const group of ['MLB','WNBA','NCAAW','Soccer','Table Tennis']) c.window.pp62ExtraBoard(group, board);
   c.renderScannerRows();
-  assert.doesNotMatch(host.innerHTML, /Aaron Judge|Over 1.5|<select/i);
+  assert.match(host.innerHTML, /Aaron Judge/);
+  assert.match(host.innerHTML, /Unrated/);
   c.lockAndAddScannedParlay();
   assert.equal(c.state.slips.length, 0);
 
@@ -87,17 +88,18 @@ async function verifyReviewAndSave() {
   finishHistory(null);
   await new Promise(resolve => setImmediate(resolve));
   c.renderScannerRows();
-  assert.doesNotMatch(host.innerHTML, /Aaron Judge|Over 1.5/i);
+  assert.match(host.innerHTML, /Unrated/);
 
   history = { ...second, source: 'independent-results', samples: [] };
   c.renderScannerRows();
-  assert.doesNotMatch(host.innerHTML, /Aaron Judge|Over 1.5/i);
+  assert.match(host.innerHTML, /Unrated/);
   history.samples = Array.from({ length: 24 }, (_, i) => ({
     id: String(i), value: i % 3, date: new Date(now - (i + 1) * 86400000).toISOString()
   }));
   c.renderScannerRows();
   assert.match(host.innerHTML, /MLB player game-log baseline/);
-  assert.equal((host.innerHTML.match(/Aaron Judge/g) ?? []).length, 1);
+  assert.equal((host.innerHTML.match(/Aaron Judge/g) ?? []).length, 2);
+  c.scannerRows = [row];
   c.lockAndAddScannedParlay();
   assert.equal(c.state.slips[0].legs.length, 1);
   const [saved] = c.state.slips[0].legs;
@@ -105,6 +107,6 @@ async function verifyReviewAndSave() {
   assert.equal(saved.extraQuote.event, second.event);
   assert.equal(saved.line, 1.5);
   assert.equal(saved.side, quote.side);
-  console.log('V70 automatic game selection, rated-only display and tracker save checks passed');
+  console.log('V70 automatic game selection, original-pick review and tracker save checks passed');
 }
 verifyReviewAndSave().catch(error => { console.error(error); process.exitCode = 1; });

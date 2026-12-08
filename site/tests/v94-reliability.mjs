@@ -1,0 +1,13 @@
+import assert from 'node:assert/strict';
+import {createApp} from '../server.mjs';
+import {createLiveCache} from '../live-cache.mjs';
+import {mergeMatches} from '../netlify/functions/table-tennis-matches.mjs';
+import {readFileSync} from 'node:fs';
+let now=Date.now(),calls=0,fail=false;
+const cache=createLiveCache({clock:()=>now,fetcher:async u=>{calls++;assert.equal(u.hostname,'site.api.espn.com');if(fail)return new Response(null,{status:503});if(u.pathname.endsWith('/news')){assert.equal(u.searchParams.get('limit'),'4');return Response.json({articles:[{headline:'Headline',published:new Date(now).toISOString()}]});}assert.equal(u.searchParams.get('limit'),'1000');return Response.json({events:[{id:'1'}],count:2});}});
+const news=()=>cache('news','basketball/nba','');const batch=await Promise.all(Array.from({length:20},news));assert.equal(calls,1);assert.ok(batch.every(x=>x.status===200));assert.equal((await cache('scoreboard','basketball/nba','20261207')).data.payload.partial,true);now+=901000;fail=true;assert.equal((await news()).status,503);assert.ok(cache.metrics().bytes>0);
+const a={tournament:'Setka Cup',date:'2026-12-07T20:00:00Z',status:'scheduled',sides:[{name:'Á Player',score:null},{name:'B Player',score:null}]};const b={...a,status:'live',sides:[{name:'B Player',score:1},{name:'A Player',score:0}]};assert.deepEqual(mergeMatches([a],[b]),[b]);assert.equal(mergeMatches([a],[{...b,date:'2026-12-07T20:30:00Z'}]).length,2);
+const source=readFileSync(new URL('../../odds-cache.ts',import.meta.url),'utf8');assert.match(source,/body:\{games,status:discoveryStatus,tennisDiscovery,extraAudit,jobs\}/);assert.match(source,/ignoreDuplicates:true/);assert.match(source,/paid calls not replayed/);assert.match(source,/eq\('state','pending'\)/);
+console.log('V94 shared news, stale expiration, schedule coverage warning, conservative match merge and recovery source guards passed');
+
+let release;const gate=new Promise(r=>release=r);let entered=0;const server=createApp({serveRequest:async(req,res)=>{if(req.url.startsWith('/api/player-history')){entered++;await gate;}res.writeHead(200);res.end('ok');}});await new Promise(r=>server.listen(0,'127.0.0.1',r));try{const base='http://127.0.0.1:'+server.address().port;const requests=Array.from({length:16},()=>fetch(base+'/api/player-history'));for(let i=0;i<100&&entered<16;i++)await new Promise(r=>setTimeout(r,10));assert.equal(entered,16);assert.equal((await fetch(base+'/api/player-history')).status,503);assert.equal((await fetch(base+'/api/live-scoreboard')).status,200);release();await Promise.all(requests);}finally{release();server.close();}console.log('V94 HTTP history saturation leaves live capacity available');

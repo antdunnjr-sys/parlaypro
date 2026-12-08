@@ -1,3 +1,5 @@
+import { createLiveCache } from './live-cache.mjs';
+const liveCache = createLiveCache();
 import { createHistory } from './history-cache.mjs';
 const history = createHistory();
 import { createServer } from 'node:http';
@@ -28,8 +30,14 @@ async function serve(req, res) {
   if (!['GET', 'HEAD'].includes(req.method)) {
     return json(res, 405, { error: 'Method not allowed' }, { Allow: 'GET, HEAD' });
   }
-  if (url.pathname === '/healthz') return json(res, 200, { status: 'ok' });
+  if (url.pathname === '/healthz') return json(res, 200, { status: 'ok', version: 94, rssMiB: Math.round(process.memoryUsage().rss/1048576), live: liveCache.metrics() });
+  if (url.pathname === '/api/live-news') { const result=await liveCache('news',url.searchParams.get('path')||'', ''); return json(res,result.status,result.data,{'Cache-Control':'no-store'}); }
 
+  if (url.pathname === '/api/live-scoreboard' || url.pathname === '/api/live-summary') {
+    const kind = url.pathname.endsWith('scoreboard') ? 'scoreboard' : 'summary';
+    const result = await liveCache(kind, url.searchParams.get('path') || '', url.searchParams.get(kind === 'scoreboard' ? 'day' : 'event') || '');
+    return json(res, result.status, result.data, {'Cache-Control':'no-store'});
+  }
   if (url.pathname === '/api/player-history') {
     const result = await history(url.searchParams.get('path') || '');
     return json(res, result.status, result.data, {'Cache-Control': result.status===200&&!result.stale?'public, max-age=300':'no-store', ...(result.stale?{'X-PP-Cache':'stale'}:{})});
@@ -63,18 +71,21 @@ async function serve(req, res) {
   }
 }
 
-export function createApp() {
-  let active=0;
+export function createApp({serveRequest=serve}={}) {
+  let active=0, historical=0, news=0;
   const server=createServer((req, res) => {
     if(req.url.length>4096)return json(res,414,{error:"URL too long"});
     const api=/^\/(api|\.netlify\/functions)\//.test(req.url);
-    if(api&&(active>=24||process.memoryUsage().rss>400*1024*1024))return json(res,503,{error:"Service busy"},{"Retry-After":"5"});
-    if(api)active++;
-    serve(req, res).catch(error => {
+    let path;try{path=new URL(req.url,"http://localhost").pathname;}catch{return json(res,400,{error:"Invalid URL"});}
+    const isHistory=/^\/(?:api|\.netlify\/functions)\/(?:player-history|extra-history|tennis-profile)$/.test(path);
+    const isNews=path==="/api/live-news";
+    if(api&&(active>=24||(isHistory&&historical>=16)||(isNews&&news>=2)||process.memoryUsage().rss>400*1024*1024))return json(res,503,{error:"Service busy"},{"Retry-After":"5"});
+    if(api)active++;if(isHistory)historical++;if(isNews)news++;
+    serveRequest(req, res).catch(error => {
       console.error('ParlayPulse request failed:', error.name);
       if (res.headersSent) return res.end();
       json(res, 500, { error: 'Request failed' });
-    }).finally(()=>{if(api)active--;});
+    }).finally(()=>{if(api)active--;if(isHistory)historical--;if(isNews)news--;});
   });
   server.maxConnections=128;server.requestTimeout=15000;server.headersTimeout=10000;
   return server;
