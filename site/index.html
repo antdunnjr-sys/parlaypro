@@ -2275,6 +2275,7 @@ let ppSearchTimer;function ppSearchRender(){clearTimeout(ppSearchTimer);ppSearch
       bucket.players.filter((p) => getEffectiveStatus(p) !== 'OUT').forEach((p) => {
         const coreStats = getEligibleStatsForPlayer(p);
         for (const st of coreStats) {
+          const game=bucket.games.find(g=>g.matchup===p.matchup);if(!state.lines[p.id]?.[st]&&!pp112Quotes(p,st,game).length)continue;
           const ev = evaluatePlayerProp(p, st);
           if (!ev.lineLabel.startsWith("DAILY SNAPSHOT") || !Number.isFinite(ev.hitProb)) continue;
           const n = ev.sampleCount || 0;
@@ -2502,7 +2503,7 @@ let ppSearchTimer;function ppSearchRender(){clearTimeout(ppSearchTimer);ppSearch
         const pb=parlayRead(); parlayWrite({day,boards:{},remaining:pb.remaining,finished:false});
         const dailySignal=signal;
         await ppMainGames(signal);
-        for(const sp of ['NBA','NFL','NHL']){
+        for(const sp of [...new Set([state.activeSport,...['NBA','NFL','NHL']])].filter(s=>['NBA','NFL','NHL'].includes(s))){
           if(signal.aborted||getLocalDateKey()!==day)break;
           const bucket=liveData[sp];
           await fetchKeylessEspnPropLines(sp,bucket.games,bucket.players,false,dailySignal,gen).catch(()=>{});
@@ -2599,28 +2600,31 @@ let ppSearchTimer;function ppSearchRender(){clearTimeout(ppSearchTimer);ppSearch
     }
 
     // Read-only quote index: exact event, player, stat, line and side. Reset per cache read.
-    const pp110QuoteBoards=new Map();
+    const pp110QuoteBoards=new Map(),pp112QuoteIndexes=new Map();
+    function pp112Quotes(p,stat,game){const board=pp110QuoteBoards.get(p.sport)||null;if(!board)return [];let indexed=pp112QuoteIndexes.get(p.sport);if(indexed?.board!==board){const map=new Map();for(const q of board){const k=JSON.stringify([q.playerId,q.eventId,q.stat]);const list=map.get(k)||[];list.push(q);map.set(k,list);}indexed={board,map};pp112QuoteIndexes.set(p.sport,indexed);}return indexed.map.get(JSON.stringify([String(p.id),String(game?.id),stat]))||[];}
+
     function pp110ExactQuote(p,stat,line,side,game,now=Date.now()){
       if(!game?.id)return null;const main=state.lines[p.id]?.[stat];
       if(String(main?.eventId)===String(game.id)&&main.providerTimestampVerified===true&&PP110.quoteValid(main,line,liveData.date,now,Date.parse(game.startsAt),side))return main;
-      const qs=(pp110QuoteBoards.get(p.sport)||[]).filter(q=>q.playerId===String(p.id)&&q.eventId===String(game.id)&&q.stat===stat&&PP110.quoteValid(q,line,liveData.date,now,Date.parse(game.startsAt),side));
+      const qs=pp112Quotes(p,stat,game).filter(q=>PP110.quoteValid(q,line,liveData.date,now,Date.parse(game.startsAt),side));
       return qs.sort((a,b)=>Date.parse(b.bookAt)-Date.parse(a.bookAt)||a.book.localeCompare(b.book))[0]||null;
     }
-    function pp110AlternateQuotes(p,stat,side){const game=liveData[p.sport]?.games?.find(g=>g.matchup===p.matchup),now=Date.now();const lines=[...new Set((pp110QuoteBoards.get(p.sport)||[]).filter(q=>q.playerId===String(p.id)&&q.eventId===String(game?.id)&&q.stat===stat&&PP110.quoteValid(q,q.line,liveData.date,now,Date.parse(game?.startsAt),side)).map(q=>q.line))];return lines.sort((a,b)=>a-b);}
+    function pp110AlternateQuotes(p,stat,side){const game=liveData[p.sport]?.games?.find(g=>g.matchup===p.matchup),now=Date.now();const lines=[...new Set(pp112Quotes(p,stat,game).filter(q=>PP110.quoteValid(q,q.line,liveData.date,now,Date.parse(game?.startsAt),side)).map(q=>q.line))];return lines.sort((a,b)=>a-b);}
     async function ppReadSavedLines(sport,games,players,map,store,signal){
       const endpoint='https://kwbvjtifadalztgaylcv.supabase.co/functions/v1/odds-cache';
       const headers={'Content-Type':'application/json','apikey':'sb_publishable_y-e3XLuMMiYIxI_fGPxFmw_LioA9jLM'};
-      const r=await PP58.cacheFetch(endpoint,{method:'POST',headers,signal,body:JSON.stringify({action:'manifest'})});
+      const r=await PP58.cacheFetch(endpoint,{method:'POST',headers,signal,body:JSON.stringify({action:'manifest',sport})});
       if(!r.ok)throw Error('Cache manifest HTTP '+r.status+'; check odds-cache deployment and JWT gateway settings');
       const manifest=await r.json();const league={NBA:'basketball_nba',NFL:'americanfootball_nfl',NHL:'icehockey_nhl'}[sport];
       const norm=x=>normalizeText(String(x||'')).replace(/[^a-z0-9]/g,'');
       const team=(a,b)=>norm(a)===norm(b);
       const findGame=(h,a,start)=>{const t=Date.parse(start);if(!Number.isFinite(t)||getLocalDateKey(new Date(t))!==liveData.date)return null;const matches=games.filter(g=>team(g.homeName,h)&&team(g.awayName,a)&&Math.abs(Date.parse(g.startsAt)-t)<=15*60000);return matches.length===1?matches[0]:null;};
       const statMap={points:'PTS',rebounds:'REB',assists:'AST',threepointers:'3PM',threepointersmade:'3PM',threesmade:'3PM',steals:'STL',blocks:'BLK',pointsreboundsassists:'PRA',pointsrebounds:'PR',pointsassists:'PA',reboundsassists:'RA',passingyards:'PASS_YDS',passingtouchdowns:'PASS_TD',passingcompletions:'COMP',rushingyards:'RUSH_YDS',receivingyards:'REC_YDS',receptions:'REC',rushingreceivingyards:'RUSH_REC',shotsongoal:'SOG',goals:'GOALS',blockedshots:'BLOCKS',saves:'SAVES',goaliesaves:'SAVES'};
-      const entries=(manifest.entries||[]).filter(e=>{const u=new URL(e.cache_key);return u.pathname.includes('/'+league+'/')||u.searchParams.get('leagueID')===sport;});
+      const entries=(manifest.entries||[]).filter(e=>{try{const u=new URL(e.cache_key);return u.hostname==='parlay-api.com'&&u.pathname==='/v1/sports/'+league+'/props'||u.hostname==='api.the-odds-api.com'&&u.pathname.startsWith('/v4/sports/'+league+'/events/')&&u.pathname.endsWith('/odds')||u.hostname==='api.sportsgameodds.com'&&u.searchParams.get('leagueID')===sport;}catch{return false;}});
+      const playerIndex=new Map();for(const p of players){const k=p.matchup+'|'+norm(p.name);const list=playerIndex.get(k)||[];list.push(p);playerIndex.set(k,list);}
       entries.sort((a,b)=>{const rank=x=>x.includes('parlay-api.com')?0:x.includes('sportsgameodds.com')?1:2;return rank(a.cache_key)-rank(b.cache_key)||Date.parse(b.fetched_at)-Date.parse(a.fetched_at);});
       let read=0,rows=0,matched=0,failed=0; const expected=new Map(); const issues=[]; const inventory=[]; const observedQuotes=[]; const record=(market,status)=>{inventory.push({market:String(market||"unknown"),status});};
-      function add(g,name,stat,line,book,over,under,at,bookAt,explicit=true,alternate=false){rows++;if(!g||!stat||line==null||!Number.isFinite(Number(line))){record(stat,!stat||!PP110.supported(sport,stat)?"unsupported":"unmatched");}if(!g||!stat||line==null||!Number.isFinite(Number(line))){issues.push(`Unmapped quote: ${name} ${stat||"unknown market"}`);return;}const ps=players.filter(p=>p.matchup===g.matchup&&norm(p.name)===norm(name));if(ps.length!==1){record(stat,"unmatched");issues.push(`Unmatched player: ${name} ${g.matchup} ${stat}`);return;}if(Number.isFinite(Date.parse(bookAt))&&Date.parse(bookAt)>Date.parse(g.startsAt)){issues.push('Post-start quote: '+name);return;}if(!Number.isFinite(Date.parse(bookAt))&&at>Date.parse(g.startsAt)){issues.push('Unknown pregame timestamp: '+name);return;}matched++;record(stat,PP110.supported(sport,stat)?"excluded":"unsupported");const t=Date.parse(bookAt),price=x=>x!==null&&x!==undefined&&x!==''&&Number.isFinite(Number(x))&&Math.abs(Number(x))>=100?Number(x):null;
+      function add(g,name,stat,line,book,over,under,at,bookAt,explicit=true,alternate=false){rows++;if(!g||!stat||line==null||!Number.isFinite(Number(line))){record(stat,!stat||!PP110.supported(sport,stat)?"unsupported":"unmatched");}if(!g||!stat||line==null||!Number.isFinite(Number(line))){if(issues.length<200)issues.push(`Unmapped quote: ${name} ${stat||"unknown market"}`);return;}const ps=playerIndex.get(g.matchup+'|'+norm(name))||[];if(ps.length!==1){record(stat,"unmatched");if(issues.length<200)issues.push(`Unmatched player: ${name} ${g.matchup} ${stat}`);return;}if(Number.isFinite(Date.parse(bookAt))&&Date.parse(bookAt)>Date.parse(g.startsAt)){issues.push('Post-start quote: '+name);return;}if(!Number.isFinite(Date.parse(bookAt))&&at>Date.parse(g.startsAt)){issues.push('Unknown pregame timestamp: '+name);return;}matched++;record(stat,PP110.supported(sport,stat)?"excluded":"unsupported");const t=Date.parse(bookAt),price=x=>x!==null&&x!==undefined&&x!==''&&Number.isFinite(Number(x))&&Math.abs(Number(x))>=100?Number(x):null;
  if(PP110.supported(sport,stat)&&g.id&&Number.isFinite(t)&&book&&!['prizepicks','underdog','sleeper','betr','pick6'].includes(String(book).toLowerCase()))observedQuotes.push({playerId:String(ps[0].id),eventId:String(g.id),stat,line:Number(line),source:'LIVE',validation:'V25',date:liveData.date,updatedAt:at,bookAt:new Date(t).toISOString(),book:String(book),overOdds:price(over),underOdds:price(under),alternate});
  if(!alternate){expected.set(ps[0].id+":"+stat,{p:ps[0],stat});store(ps[0],stat,line,book,over,under,at,bookAt,explicit);}}
       for(const entry of entries){if(signal.aborted)break;try{
@@ -2661,19 +2665,6 @@ let ppSearchTimer;function ppSearchRender(){clearTimeout(ppSearchTimer);ppSearch
         const id=p.id+':'+stat;const prev=candidates.get(id)||[];prev.push({p,stat,line:n,book:String(book),overOdds:price(overOdds)?Number(overOdds):null,underOdds:price(underOdds)?Number(underOdds):null,at,bookAt,ts,explicit,providerTimestampVerified,eventId:games.find(g=>g.matchup===p.matchup)?.id??null});candidates.set(id,prev);
       }
       for(const p of players)for(const [st,v] of Object.entries(state.lines[p.id]||{}))if(v.source==='LIVE'&&v.date!==liveData.date)delete state.lines[p.id][st];
-      if(window.ppRefresh && games.some(g=>Date.parse(g.startsAt)>Date.now())){
-        const league={NBA:'basketball_nba',NFL:'americanfootball_nfl',NHL:'icehockey_nhl'}[sport];
-        const day=liveData.date;
-        const run=async(url)=>{try{return await ppOddsFetch(url,{signal});}catch(e){errors++;diagnostics.push(e.message);return null;}};
-        let offset=0;const seenOffsets=new Set();
-        while(!signal.aborted&&!seenOffsets.has(offset)){
-          seenOffsets.add(offset);const r=await run('https://parlay-api.com/v1/sports/'+league+'/props?limit=10000&offset='+offset);if(!r||r.headers.get('x-result-has-more')!=='true')break;const next=Number(r.headers.get('x-next-offset'));if(!Number.isFinite(next)||next<=offset)break;offset=next;
-        }
-        const q=new URLSearchParams({leagueID:sport,type:'match',oddsAvailable:'true',started:'false',includeAltLines:'false',limit:'100',startsAfter:new Date(day+'T00:00:00').toISOString(),startsBefore:new Date(Date.parse(day+'T00:00:00')+86400000).toISOString()});
-        const seenCursors=new Set();while(!signal.aborted){const r=await run('https://api.sportsgameodds.com/v2/events?'+q);if(!r)break;const body=await r.json();const cursor=body.nextCursor;if(!cursor||seenCursors.has(cursor))break;seenCursors.add(cursor);q.set('cursor',cursor);}
-        const base='https://api.the-odds-api.com/v4/sports/'+league+'/events';const er=await run(base);if(er){const events=await er.json();const norm=x=>normalizeText(String(x||'')).replace(/[^a-z0-9]/g,'');const markets={NBA:['player_points','player_rebounds','player_assists','player_threes','player_steals','player_blocks','player_points_rebounds_assists','player_points_rebounds','player_points_assists','player_rebounds_assists'],NFL:['player_pass_yds','player_pass_tds','player_pass_completions','player_rush_yds','player_reception_yds','player_receptions','player_rush_reception_yds','player_anytime_td'],NHL:['player_shots_on_goal','player_goals','player_assists','player_points','player_blocked_shots','player_total_saves']}[sport];for(const e of Array.isArray(events)?events:[]){if(signal.aborted)break;if(!games.some(g=>norm(g.homeName)===norm(e.home_team)&&norm(g.awayName)===norm(e.away_team)&&Math.abs(Date.parse(g.startsAt)-Date.parse(e.commence_time))<=900000&&Date.parse(e.commence_time)>Date.now()))continue;await run(base+'/'+encodeURIComponent(e.id)+'/odds?regions=us&oddsFormat=american&markets='+markets.join(','));}}
-
-      }
       try{diagnostics.push(await ppReadSavedLines(sport,games,players,map,store,signal));}catch(e){errors++;diagnostics.push(e.message);}
       for(const quotes of candidates.values()){
         const byBook=new Map();for(const q of quotes){if(!q.explicit&&!quotes.some(r=>r.book.toLowerCase()!==q.book.toLowerCase()&&r.line===q.line)){const same=quotes.filter(r=>r.book.toLowerCase()===q.book.toLowerCase()&&r.ts===q.ts);const unique=new Set(same.map(r=>r.line)).size===1;const paired=q.overOdds!==null&&q.underOdds!==null;const balanced=paired&&Math.abs((q.overOdds<0?-q.overOdds/(100-q.overOdds):100/(100+q.overOdds))-(q.underOdds<0?-q.underOdds/(100-q.underOdds):100/(100+q.underOdds)))<=0.12;if(!unique||(!balanced&&!(q.stat==='ANY_TD'&&q.line===0.5&&q.overOdds!==null))){reject('main line ambiguous');continue;}q.inferred=true;}const k=q.book.toLowerCase();const old=byBook.get(k);if(!old||q.ts>old.ts)byBook.set(k,q);else if(q.ts===old.ts&&q.line!==old.line)byBook.set(k,{...old,conflict:true});}
@@ -3478,12 +3469,14 @@ let ppSearchTimer;function ppSearchRender(){clearTimeout(ppSearchTimer);ppSearch
         return a.p.name.localeCompare(b.p.name);
       });
 
+      const signature=JSON.stringify([sp,q,statF,rateF,injF,sortF,direction,state.dataMatchup,state.dataViewMode,typeof pp90Group==='undefined'?'':pp90Group]);if(window.pp112Page?.signature!==signature)window.pp112Page={signature,limit:60};const visibleRows=rows.slice(0,window.pp112Page.limit);
       const cardsEl = document.getElementById('data-cards-grid');
       const tableWrap = document.getElementById('data-table-wrap');
       if (state.dataViewMode === 'cards') {
         cardsEl.classList.remove('hidden');
         tableWrap.classList.add('hidden');
-        cardsEl.innerHTML = (typeof pp90RenderRows==='function'?pp90RenderRows(rows):rows.map(({p,ev}) => pp81Row(p,ev)).join('')) || `<div class="glass-card p-8">No player props match these filters. Try All games or Completed; missing data does not mean a game has ended.</div>`;
+        cardsEl.innerHTML = (typeof pp90RenderRows==='function'?pp90RenderRows(visibleRows):visibleRows.map(({p,ev}) => pp81Row(p,ev)).join('')) || `<div class="glass-card p-8">No player props match these filters. Try All games or Completed; missing data does not mean a game has ended.</div>`;
+        if(rows.length>visibleRows.length)cardsEl.insertAdjacentHTML('beforeend',`<button class="glass-card p-4" onclick="window.pp112Page.limit+=60;renderDataDirectory()">Show more (${visibleRows.length} of ${rows.length})</button>`);
         pp81SyncDetail(rows);
       } else {
         cardsEl.classList.add('hidden');
@@ -4294,12 +4287,12 @@ let ppSearchTimer;function ppSearchRender(){clearTimeout(ppSearchTimer);ppSearch
         const url = URL.createObjectURL(file);
         img.onload = () => {
           URL.revokeObjectURL(url);
-          const scale = Math.min(img.width < 1100 ? 1.6 : 1, 2400 / Math.max(img.width,img.height), Math.sqrt(4000000/(img.width*img.height)));
+          const scale = Math.min(Math.max(1,1400/img.width), 3200 / Math.max(img.width,img.height), Math.sqrt(6000000/(img.width*img.height)));
           const c = document.createElement('canvas');
           c.width = Math.round(img.width * scale);
           c.height = Math.round(img.height * scale);
           const ctx = c.getContext('2d');
-          ctx.filter = 'grayscale(100%) contrast(135%)';
+          ctx.filter = 'grayscale(100%) contrast(115%)';
           ctx.drawImage(img, 0, 0, c.width, c.height);
           resolve(c);
         };
@@ -4328,9 +4321,17 @@ let ppSearchTimer;function ppSearchRender(){clearTimeout(ppSearchTimer);ppSearch
           // Sparse text mode handles separate ticket rows and avoids interpreting the entire ticket as a paragraph.
           await ocrWorker.setParameters({tessedit_pageseg_mode:'11',preserve_interword_spaces:'1'});
           const result=await bounded(()=>ocrWorker.recognize(processed));
-          const lines=Array.isArray(result.data.lines)&&result.data.lines.length?result.data.lines.slice().sort((a,b)=>(a.bbox?.y0||0)-(b.bbox?.y0||0)):null;
+          const lines=PP111.ocrLines(result.data); 
           const roster=pp111Roster();
           parsed=ppExtractRows(lines||result.data.text,roster);
+          // Headshots can dominate sparse OCR. Read the text column independently on dark tickets.
+          if(processed?.getContext&&Date.now()<deadline-12000&&(!parsed.length||parsed.some(row=>!PP111.exact(row.playerName,roster)))){
+            const w=processed.width,h=processed.height,cut=Math.floor(w*.155);
+            const pixels=processed.getContext('2d').getImageData(0,0,w,h).data;let dark=0,n=0;for(let i=0;i<pixels.length;i+=256){dark+=pixels[i]<100?1:0;n++;}
+            const column=document.createElement('canvas');column.width=w-cut;column.height=h;
+            const cx=column.getContext('2d');cx.filter=dark/n>.55?'invert(100%)':'none';cx.drawImage(processed,cut,0,w-cut,h,0,0,w-cut,h);
+            try{const second=await bounded(()=>ocrWorker.recognize(column));const retry=ppExtractRows(second.data.text,roster);parsed=PP111.mergeColumn(parsed,retry,roster);}catch{}
+          }
           // Retry only name-region OCR; keep first-pass prop thresholds unchanged.
           if(lines&&processed?.getContext&&Date.now()<deadline-3000){
             if(lbl)lbl.textContent='Checking player names…';
