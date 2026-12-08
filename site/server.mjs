@@ -42,7 +42,7 @@ async function serve(req, res) {
   }
   if (url.pathname === '/api/player-history') {
     const result = await history(url.searchParams.get('path') || '');
-    return json(res, result.status, result.data, {'Cache-Control': result.status===200&&!result.stale?'public, max-age=300':'no-store', ...(result.stale?{'X-PP-Cache':'stale'}:{})});
+    return json(res, result.status, result.data, {'Cache-Control': result.status===200&&!result.stale?'public, max-age=300':'no-store', ...(result.stale?{'X-PP-Cache':'stale'}:{}), ...(result.data?.historySource?{'X-PP-History-Source':result.data.historySource,'X-PP-History-Partial':'true'}:{})});
   }
   const route = url.pathname.match(/^\/(?:api|\.netlify\/functions)\/([a-z-]+)$/);
   if (route) {

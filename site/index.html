@@ -1488,15 +1488,16 @@ let ppSearchTimer;function ppSearchRender(){clearTimeout(ppSearchTimer);ppSearch
     // LIVE ESPN PARSERS: NBA, NFL & NHL
     // =========================================================================
     function parseEspnNbaLog(j) {
-      const L = j.labels || [];
-      const ix = (k) => L.indexOf(k);
-      const m = ix('MIN'), pts = ix('PTS'), reb = ix('REB'), ast = ix('AST'), stl = ix('STL'), blk = ix('BLK'), t3 = ix('3PT'), fg = ix('FG');
-      if ([m, pts, reb, ast].some((v) => v < 0)) return [];
       const meta = j.events || {};
       const out = [];
       for (const st of (j.seasonTypes || [])) {
         if (!/regular/i.test(st.displayName || '')) continue;
         for (const cat of (st.categories || [])) {
+      const L = cat.labels?.length ? cat.labels : j.labels || [];
+      const ix = (k) => L.indexOf(k);
+      const m = ix('MIN'), pts = ix('PTS'), reb = ix('REB'), ast = ix('AST'), stl = ix('STL'), blk = ix('BLK'), t3 = ix('3PT'), fg = ix('FG');
+      if ([m, pts, reb, ast].some((v) => v < 0)) continue;
+
           for (const ev of (cat.events || [])) {
             const x = ev.stats || [];
             const number=v=>v==null||String(v).trim()===''||String(v)==='--'?NaN:Number(v);
@@ -1517,7 +1518,7 @@ let ppSearchTimer;function ppSearchRender(){clearTimeout(ppSearchTimer);ppSearch
           }
         }
       }
-      return out.sort((a, b) => (b.date || '').localeCompare(a.date || '')).slice(0, 20);
+      return [...new Map(out.map(g=>[g.eid,g])).values()].sort((a, b) => (b.date || '').localeCompare(a.date || '')).slice(0, 20);
     }
 
     function parseEspnNflLog(j) {
@@ -1592,22 +1593,25 @@ let ppSearchTimer;function ppSearchRender(){clearTimeout(ppSearchTimer);ppSearch
             const evMeta = meta[ev.eventId] || {};
             const val=i=>i<0||x[i]==null||String(x[i]).trim()===''||!Number.isFinite(Number(x[i]))?null:Number(x[i]);
             const goals=val(gIx),ast=val(aIx),pts=val(pIx)??(goals!=null&&ast!=null?goals+ast:null),sog=val(sogIx),blocks=val(blkIx),saves=val(svIx);
-            let toi = 15;
+            if ([goals,ast,pts,sog,blocks,saves].every(v=>v==null)) continue;
+            let toi = null;
             if (toiIx >= 0 && x[toiIx]) {
               const parts = String(x[toiIx]).split(':').map(Number);
-              toi = parts.length === 2 ? parts[0] + parts[1] / 60 : (Number(x[toiIx]) || 15);
+              toi = parts.length === 2 ? parts[0] + parts[1] / 60 : (Number(x[toiIx]) || null);
             }
             out.push({
               eid: ev.eventId, date: evMeta.gameDate || '',
               opp: resolveProAbbr('NHL', evMeta.opponent?.abbreviation),
-              isHome: evMeta.atVs === 'vs', USAGE: +toi.toFixed(1),
+              isHome: evMeta.atVs === 'vs', USAGE: Number.isFinite(toi) ? +toi.toFixed(1) : null,
               SOG: sog, PTS: pts, GOALS: goals, AST: ast, BLOCKS: blocks, SAVES: saves,
               EFF: sog > 0 ? clamp(goals / sog, 0.04, 0.35) : 0.10,
             });
           }
         }
       }
-      return out.sort((a, b) => (b.date || '').localeCompare(a.date || '')).slice(0, 20);
+      const unique=new Map();
+      for(const g of out){const prev=unique.get(g.eid)||{};unique.set(g.eid,{...prev,...Object.fromEntries(Object.entries(g).filter(([k,v])=>v!=null))});}
+      return [...unique.values()].sort((a, b) => (b.date || '').localeCompare(a.date || '')).slice(0, 20);
     }
 
     async function fetchProSportSlate(sport, today, bustCache, signal) {
@@ -1731,6 +1735,8 @@ let ppSearchTimer;function ppSearchRender(){clearTimeout(ppSearchTimer);ppSearch
           isHome: c.team.isHome,
           isShortRest: detectIsShortRest(logs, today, sport),
           usageAvg,
+          historySource: j.historySource || "espn-gamelog",
+          historyPartial: j.historyPartial === true,
           status: inj ? inj.status : 'ACTIVE',
           injNote: inj ? inj.note : '',
           logs,
