@@ -1,0 +1,13 @@
+import assert from 'node:assert/strict';
+import TT from '../pp97-tt.js';
+import {detail} from '../netlify/lib/tt-detail.mjs';
+const now=Date.parse('2026-12-07T20:00Z');
+const sides=[{id:1,name:'A',score:3},{id:2,name:'B',score:2}];
+const m={id:'next',date:new Date(now+60000).toISOString(),status:'scheduled',bestOf:5,tournament:'Setka Cup',sides};
+const rows=Array.from({length:12},(_,i)=>{const date=new Date(now-(i+1)*3600000).toISOString();const completedAt=new Date(Date.parse(date)+1200000).toISOString();const scores=i%2?[[11,8],[9,11],[11,7],[8,11],[11,9]]:[[11,8],[9,11],[11,7],[8,11],[9,11]];const ss=sides.map((s,j)=>({...s,score:i%2?(j?2:3):(j?3:2)}));return {id:'h'+i,date,status:'finished',tournament:m.tournament,sides:ss,winnerId:i%2?1:2,...detail({setScores:scores,completedAt,durationSeconds:1200},ss,date,'finished')};});
+const model=TT.model(m,rows,now);assert.equal(model.factors.filter(f=>f.a!=null&&f.b!=null).length,10);assert(Number.isFinite(model.setP));assert.equal(model.profiles[0].pointN,12);assert.equal(model.profiles[0].paceN,12);
+const missing=TT.model(m,rows.map(({setScores,completedAt,durationSeconds,...r})=>r),now);assert.equal(missing.factors.filter(f=>f.a!=null&&f.b!=null).length,7);
+assert.equal(detail({setScores:[[11,0]]},sides,m.date,'finished').setScores,undefined);
+assert.equal(detail({completedAt:'2026-12-01'},sides,m.date,'finished').completedAt,undefined);
+assert.equal(TT.history({...m,status:'live'},[{...rows[0],completedAt:new Date(now+3600000).toISOString()}],now)[0].length,0);
+console.log('V99 ten-factor coverage, missing-data handling, score validation and cutoff passed');
