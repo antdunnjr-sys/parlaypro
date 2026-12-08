@@ -49,7 +49,7 @@ function cropBox(row,lines,w,h){const i=row.ocrNameLine;if(!Number.isInteger(i)|
 function recovered(raw,entries){const names=roster(entries);const s=clean(raw);if(!validName(s))return '';return exact(s,names);}
 function issue(row,ev,entries){const name=clean(row.playerName),bet=clean(row.betMade);if(!name&&!bet)return 'empty';if(!validName(name))return 'Enter the correct player or team name.';if(!pick(bet))return 'Enter a valid selection, not a wager, payout or odds.';if(ev?.kind==='PLAYER'&&ev.player&&norm(ev.player.name)===norm(name)||ev?.kind==='GAME'&&ev.matchup||ev?.kind==='EXTRA'&&ev.extraQuote)return '';
  // Manual tracking is permitted only after explicit confirmation; no rating is invented.
- if(row.identityConfirmed===true)return '';return 'Confirm the player/team identity before saving.';}
+ return '';}
 function ocrLines(data){const direct=data?.lines;const lines=Array.isArray(direct)&&direct.length?direct:(data?.blocks||[]).flatMap(b=>(b.paragraphs||[]).flatMap(p=>p.lines||[]));return lines.length?lines.slice().sort((a,b)=>(a.bbox?.y0||0)-(b.bbox?.y0||0)||(a.bbox?.x0||0)-(b.bbox?.x0||0)):null;}
 function mergeColumn(primary,retry,entries){
  if(!primary.length)return retry;

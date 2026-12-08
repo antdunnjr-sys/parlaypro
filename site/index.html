@@ -864,7 +864,7 @@ input,select,textarea { color-scheme:dark; }
         <button aria-label="Close dialog" onclick="closeScannerModal()" class="px-4 py-2.5 rounded-xl bg-surface hover:bg-surfaceHover border border-borderSubtle text-slate-300 text-xs font-bold">Cancel</button>
         <button onclick="lockAndAddScannedParlay()" class="flex-1 sm:flex-none px-5 py-2.5 rounded-xl bg-gradient-to-r from-emerald-500 to-teal-400 hover:from-emerald-400 hover:to-teal-300 text-obsidian font-extrabold text-xs shadow-lg shadow-emerald-500/20 inline-flex items-center justify-center gap-1.5">
           <i data-lucide="lock" class="w-3.5 h-3.5"></i>
-          Lock &amp; Add Parlay to Tracker
+          Confirm All Picks &amp; Analyze
         </button>
       </div>
     </div>
@@ -2652,8 +2652,8 @@ let ppSearchTimer;function ppSearchRender(){clearTimeout(ppSearchTimer);ppSearch
         }else if(body.commence_time&&getLocalDateKey(new Date(body.commence_time))===liveData.date){const g=findGame(body.home_team,body.away_team,body.commence_time);for(const book of body.bookmakers||[])for(const market of book.markets||[])for(const o of market.outcomes||[]){const td=market.key==='player_anytime_td';if(o.name!==(td?'Yes':'Over'))continue;const under=market.outcomes.find(x=>x.name===(td?'No':'Under')&&x.description===o.description&&x.point===o.point);if(!under&&!td)continue;add(g,o.description,(sport==='NHL'&&market.key==='player_assists'?'AST':map[market.key]),td?0.5:o.point,book.title,o.price,under?.price,at,market.last_update||book.last_update);}}
       }catch(e){failed++;}}
       if(!signal.aborted)pp110QuoteBoards.set(sport,observedQuotes);
-      window.ppAudit ||= {}; window.ppAudit[sport]={expected:[...expected.values()],issues,failed,read,inventory};
-      return `Saved cache: ${entries.length} entries, ${read} read, ${rows} eligible rows, ${matched} matched, ${failed} failed, ${issues.length} mapping/timestamp exclusions`;
+      window.ppAudit ||= {}; window.ppAudit[sport]={expected:[...expected.values()],issues,failed,read,inventory,manifestTruncated:manifest.truncated===true,providerPages:entries.reduce((counts,e)=>{const h=new URL(e.cache_key).hostname;counts[h]=(counts[h]||0)+1;return counts;},{})};
+      return `Saved cache: ${entries.length} entries, ${read} read, ${rows} eligible rows, ${matched} matched, ${failed} failed, ${issues.length} mapping/timestamp exclusions${manifest.truncated===true?"; manifest truncated, coverage incomplete":""}`;
     }
 
     async function fetchKeylessEspnPropLines(sport,games,players,bustCache,signal,myGen){
@@ -2810,48 +2810,7 @@ let ppSearchTimer;function ppSearchRender(){clearTimeout(ppSearchTimer);ppSearch
       return 'bg-rose-500/15 border-rose-500/45 text-rose-300';
     }
 
-    function renderLast7BoxHtml(ev) {
-      const n = ev.l7Games.length || 1;
-      const maxVal = Math.max(ev.line * 1.25, ...ev.l7Games.map((g) => g.val), 1);
-      const hitRatio = ev.l7Hits / n;
-      const hitColor = hitRatio >= 0.7 ? 'bg-emerald-500/15 border-emerald-500/40 text-emerald-300'
-        : hitRatio <= 0.35 ? 'bg-rose-500/15 border-rose-500/40 text-rose-300'
-        : 'bg-amber-500/15 border-amber-500/40 text-amber-300';
-
-      return `
-        <div class="bg-obsidian/80 border border-borderSubtle rounded-xl p-3 space-y-2.5">
-          <div class="flex items-center justify-between flex-wrap gap-1.5">
-            <div class="flex items-center gap-1.5 flex-wrap">
-              <span class="text-[10px] font-extrabold uppercase tracking-wider text-slate-400">Last ${n} Games Played</span>
-              <span class="px-1.5 py-0.5 rounded bg-surface border border-borderSubtle text-[10px] font-mono text-cyan-300">O/U ${ev.line} ${ev.stat}</span>
-            </div>
-            <div class="flex items-center gap-2">
-              <span class="text-[10px] font-mono text-slate-400">L${n} Avg: <strong class="text-white">${ev.l7Avg}</strong></span>
-              <span class="px-2 py-0.5 rounded-full border text-[10px] font-mono font-extrabold ${hitColor}">${ev.l7Hits}/${n} ${ev.side} • ${ev.l7Pct}%</span>
-            </div>
-          </div>
-          <div class="grid gap-1.5" style="grid-template-columns: repeat(${n}, minmax(0, 1fr));">
-            ${ev.l7Games.map((g) => {
-              const barH = Math.max(18, Math.round((g.val / maxVal) * 44));
-              const cardBorder = g.res === 'PUSH' ? 'border-slate-600/60 bg-slate-800/30'
-                : g.hit ? 'border-emerald-500/45 bg-emerald-500/10' : 'border-rose-500/40 bg-rose-500/10';
-              const barCls = g.res === 'PUSH' ? 'bg-slate-500' : g.hit ? 'bg-emerald-400' : 'bg-rose-400';
-              const tagCls = g.res === 'PUSH' ? 'text-slate-300' : g.hit ? 'text-emerald-300' : 'text-rose-300';
-              return `
-                <div class="rounded-lg border ${cardBorder} px-1 py-1.5 flex flex-col items-center justify-between gap-1">
-                  <span class="text-[9px] font-mono text-slate-400 truncate max-w-full">${esc(g.opp)}</span>
-                  <div class="w-full h-11 flex items-end justify-center">
-                    <div class="w-3 rounded-t ${barCls}" style="height:${barH}px"></div>
-                  </div>
-                  <span class="text-xs font-mono font-black text-white leading-none">${g.val}</span>
-                  <span class="text-[8px] font-extrabold tracking-tight ${tagCls}">${g.res}</span>
-                </div>
-              `;
-            }).join('')}
-          </div>
-        </div>
-      `;
-    }
+    
 
     // =========================================================================
     // TAB 3 RENDERER: NEWS, INJURIES & TRENDS HUB (NBA, NFL, NHL + COLLEGE)
@@ -3725,58 +3684,7 @@ let ppSearchTimer;function ppSearchRender(){clearTimeout(ppSearchTimer);ppSearch
       return matches.length === 1 ? matches[0] : matches.sort((a, b) => normalizeText(a.name).length - normalizeText(b.name).length)[0] || null;
     }
 
-    function findGameByTeamQuery(rawQuery) {
-      const q = normalizeText(rawQuery).replace(/\b(ml|moneyline|spread|to win|over|under|[+-]?\d+(?:\.\d+)?)\b/g, ' ').replace(/\s+/g, ' ').trim();
-      if (!q || q.length < 2) return null;
-
-      const proGames = [
-        ...(liveData.NBA?.games || []),
-        ...(liveData.NFL?.games || []),
-        ...(liveData.NHL?.games || []),
-      ];
-
-      for (const g of proGames) {
-        const sp = g.sport || 'NBA';
-        const namesMap = TEAM_NAMES_BY_SPORT[sp] || {};
-        const hFull = Object.entries(namesMap).find(([, ab]) => ab === g.home)?.[0] || '';
-        const aFull = Object.entries(namesMap).find(([, ab]) => ab === g.away)?.[0] || '';
-        if (q === normalizeText(g.home) || (hFull && (q.includes(hFull) || hFull.includes(q)))) {
-          return { game: g, sideKey: 'HOME', teamLabel: g.homeName || g.home };
-        }
-        if (q === normalizeText(g.away) || (aFull && (q.includes(aFull) || aFull.includes(q)))) {
-          return { game: g, sideKey: 'AWAY', teamLabel: g.awayName || g.away };
-        }
-      }
-
-      const collegeGames = [
-        ...(liveData.ncaamGames || []),
-        ...(liveData.ncaafGames || []),
-      ];
-      for (const g of collegeGames) {
-        const hName = normalizeText(g.home.name);
-        const aName = normalizeText(g.away.name);
-        const hAbbr = normalizeText(g.home.abbr);
-        const aAbbr = normalizeText(g.away.abbr);
-        if (q === hAbbr || hName.includes(q) || (q.length >= 4 && q.includes(hName.split(' ')[0]))) {
-          return { game: g, sideKey: 'HOME', teamLabel: g.home.name };
-        }
-        if (q === aAbbr || aName.includes(q) || (q.length >= 4 && q.includes(aName.split(' ')[0]))) {
-          return { game: g, sideKey: 'AWAY', teamLabel: g.away.name };
-        }
-      }
-
-      for (const sp of ['NFL', 'NBA', 'NHL']) {
-        const abbr = resolveProAbbr(sp, q, q);
-        if (getTeamCtxMap(sp)[abbr]) {
-          return {
-            game: { id: `${sp.toLowerCase()}-${abbr}`, sport: sp, away: 'OPP', home: abbr, matchup: `${abbr} Matchup` },
-            sideKey: 'HOME',
-            teamLabel: abbr,
-          };
-        }
-      }
-      return null;
-    }
+    
 
     function normalizePropStatToken(tok) {
       const t = String(tok || '').toUpperCase().replace(/[^A-Z0-9_]/g, '');
@@ -3820,7 +3728,7 @@ let ppSearchTimer;function ppSearchRender(){clearTimeout(ppSearchTimer);ppSearch
     }
     function ppExtractRows(text, roster) { return PP111.parse(text, roster); }
     function evaluateScannerRow(row) {
-      if(PP47.partial(row.betMade))return null;
+      
       try{return pp48Evaluate(row)}catch(e){return null}
     }
     function pp48Evaluate(row) {
@@ -3836,9 +3744,12 @@ let ppSearchTimer;function ppSearchRender(){clearTimeout(ppSearchTimer);ppSearch
       const ou=bet.match(/^(over|under|o|u)\s*(-?\d+(?:\.\d+)?)\s*(.*?)$/i);
       if(players.length===1){
         const player=players[0];if(!['NBA','NFL','NHL'].includes(player.sport))return null;let side,line,stat;
-        const parsed=ppParsePick(raw,player.sport);if(!parsed)return null;({side,line,stat}=parsed);
+        const partial=PP47.partial(raw);
+        const period=partial?(/^[1-4]Q$/.test(partial)?partial:/^Q[1-4]$/.test(partial)?partial[1]+'Q':partial):'FULL';
+        const parsed=ppParsePick(partial?raw.replace(new RegExp('\\b'+partial+'\\b','i'),'').replace(/\s+/g,' ').trim():raw,player.sport);if(!parsed)return null;({side,line,stat}=parsed);
         const playerGames=eligibleGames.filter(g=>g.sport===player.sport&&g.matchup===player.matchup);
         if(playerGames.length!==1)return null;
+        if(period!=='FULL')return {kind:'PLAYER',sport:player.sport,player,name:player.name,team:player.team,matchup:player.matchup,market:stat,side,line,period,hitProb:null,rating:'UNRATED',description:raw,detail:'No verified '+period+' historical statistics; full-game data cannot rate this pick.'};
         const now=Date.now(),quote=pp110ExactQuote(player,stat,line,side,playerGames[0],now);
         const price=side==='OVER'?quote?.overOdds:quote?.underOdds;
         if(quote?.source!=='LIVE'||!['V24','V25'].includes(quote.validation)||quote.date!==liveData.date||
@@ -3848,7 +3759,7 @@ let ppSearchTimer;function ppSearchRender(){clearTimeout(ppSearchTimer);ppSearch
         if(ev.side!==side||Number(ev.line)!==line)return null;
         return {kind:'PLAYER',sport:player.sport,player,name:player.name,team:player.team,matchup:player.matchup,market:stat,side,line,period:'FULL',hitProb:ev.hitProb,rating:ev.rating,description:player.name+' '+bet,modelVersion:ev.modelVersion,detail:ev.hitProb==null?(ev.detail||'Insufficient Data'):'Original pick · '+ev.modelVersion+' · model projection '+ev.proj};
       }
-      if(players.length)return null;
+      if(players.length||PP47.partial(raw))return null;
       let hit=hits.length===1?hits[0]:null;
       if(ou&&/^(total|game total|total points|total goals)$/i.test(ou[3])){const m=eligibleGames.filter(g=>norm(g.matchup)===norm(name)||norm(team(g,'away')+' @ '+team(g,'home'))===norm(name));if(m.length===1)hit={g:m[0],k:'HOME'};}
       if(!hit)return null;
@@ -3949,9 +3860,9 @@ let ppSearchTimer;function ppSearchRender(){clearTimeout(ppSearchTimer);ppSearch
       const mult = prob > 0 ? 1 / prob : 0;
       const stake = Math.max(0, Number(s.stake) || 0);
       const set = (id, val) => { const el = document.getElementById(id); if (el) el.textContent = val; };
-      set('tracker-comb-prob', s.legs.length ? (prob===null?"Dependence unknown":`${(prob * 100).toFixed(1)}%`)  : '—');
-      set('tracker-fair-mult', s.legs.length ? (prob===null?"—":`${mult.toFixed(2)}x`) : '—');
-      set('tracker-est-payout', s.legs.length ? (prob===null?"—":fmtMoney(stake * mult)) : '$0.00');
+      set('tracker-comb-prob', s.legs.length ? (prob===null?(s.legs.some(l=>(l.hitProb??l.winProb)==null)?"N/A":"Dependence unknown"):`${(prob * 100).toFixed(1)}%`)  : '—');
+      set('tracker-fair-mult', s.legs.length ? (prob===null?"N/A":`${mult.toFixed(2)}x`) : '—');
+      set('tracker-est-payout', s.legs.length ? (prob===null?"N/A":fmtMoney(stake * mult)) : '$0.00');
       set('tracker-date-pill', new Date(s.createdAt || Date.now()).toLocaleDateString());
       const acct = document.getElementById('tracker-acct-badge');
       if (acct) { acct.textContent = s.accountType === 'SHADOW' ? 'SHADOW / UNPLACED' : 'CONFIRMED BET'; acct.className = `px-2.5 py-0.5 rounded-full text-[10px] font-extrabold uppercase tracking-wider border ${s.accountType === 'SHADOW' ? 'bg-amber-500/10 border-amber-500/40 text-amber-300' : 'bg-emerald-500/10 border-emerald-500/40 text-emerald-300'}`; }
@@ -3970,7 +3881,7 @@ let ppSearchTimer;function ppSearchRender(){clearTimeout(ppSearchTimer);ppSearch
       const killerBanner = document.getElementById('tracker-killer-banner');
       const killerText = document.getElementById('tracker-killer-text');
       const badLegs = s.legs
-        .filter((l) => l.rating === 'BAD' || l.rating === 'RULED OUT' || l.rating === 'DOUBTFUL' || Number(l.hitProb ?? l.winProb ?? 50) < 51)
+        .filter((l) => l.rating === 'BAD' || l.rating === 'RULED OUT' || l.rating === 'DOUBTFUL' || ((l.hitProb??l.winProb)!=null && Number(l.hitProb ?? l.winProb) < 51))
         .sort((a, b) => Number(a.hitProb ?? a.winProb ?? 50) - Number(b.hitProb ?? b.winProb ?? 50));
 
       if (killerBanner && killerText) {
@@ -3986,7 +3897,7 @@ let ppSearchTimer;function ppSearchRender(){clearTimeout(ppSearchTimer);ppSearch
 
       const list = document.getElementById('tracker-legs-list');
       if (list) list.innerHTML = s.legs.map((l, i) => {
-        const badge = l.rating ? `<span class="px-2 py-0.5 rounded border text-[10px] font-mono font-extrabold ${ratingBadgeCls(l.rating)}">${esc(l.rating)}</span>` : '';
+        const badge = l.rating ? `<span class="px-2 py-0.5 rounded border text-[10px] font-mono font-extrabold ${ratingBadgeCls(l.rating)}">${esc(l.rating==='UNRATED'?'N/A':l.rating)}</span>` : '';
         const sportTag = l.sport ? `<span class="px-1.5 py-0.5 rounded bg-obsidian border border-borderSubtle text-[9px] font-mono font-bold text-slate-300">${esc(l.sport)}</span>` : '';
         return `
           <div class="glass-card rounded-xl p-3 flex items-center justify-between gap-3">
@@ -3996,10 +3907,10 @@ let ppSearchTimer;function ppSearchRender(){clearTimeout(ppSearchTimer);ppSearch
                 ${sportTag}
                 ${badge}
               </div>
-              <div class="text-[11px] text-slate-400 mt-0.5">${esc(l.matchup || '')}${l.matchup ? ' • ' : ''}${esc(l.description || l.market || '')}${l.verification==='UNVERIFIED'?' · Manual review required':''}</div>
+              <div class="text-[11px] text-slate-400 mt-0.5">${esc(l.matchup || '')}${l.matchup ? ' • ' : ''}${esc(l.description || l.market || '')}${l.rating==='UNRATED'?'':l.detail?' · '+esc(l.detail):l.verification==='UNVERIFIED'?' · Identity not matched':''}</div>
             </div>
             <div class="flex items-center gap-2 shrink-0">
-              <span class="text-xs font-mono font-bold text-cyan-300">${l.hitProb==null&&l.winProb==null?'Unrated':Number(l.hitProb ?? l.winProb).toFixed(1)+'%'}</span>
+              <span class="text-xs font-mono font-bold text-cyan-300">${l.hitProb==null&&l.winProb==null?'N/A':Number(l.hitProb ?? l.winProb).toFixed(1)+'%'}</span>
               <select aria-label="Individual leg result" onchange="gradeLeg('${esc(l.id)}',this.value)" class="bg-obsidian text-xs border border-borderSubtle rounded">${['PENDING','WON','LOST','PUSH','VOID'].map(v=>`<option ${v===(l.legOutcome||'PENDING')?'selected':''}>${v}</option>`).join('')}</select>
               <button onclick="removeTrackerLeg('${esc(l.id)}')" class="p-1.5 rounded-lg border border-borderSubtle text-slate-400 hover:text-rose-300" aria-label="Remove leg">✕</button>
             </div>
@@ -4233,16 +4144,15 @@ let ppSearchTimer;function ppSearchRender(){clearTimeout(ppSearchTimer);ppSearch
     }
     function pp111Status(row,i,ev) {
       const issue=PP111.issue(row,ev,pp111Roster());
-      const badge=scannerRowPreview(ev) || `<span class="text-xs text-amber-300">${esc(issue==='empty'?'':issue||ev?.detail||'Unrated · manual tracking only')}</span>`;
-      const manual=issue&&issue!=='empty'&&PP111.validName(row.playerName)&&PP111.pick(row.betMade)
-        ? `<button type="button" class="v29-btn text-xs" onclick="pp111Confirm(${i})">Confirm name &amp; pick manually</button>`:'';
+      const badge=scannerRowPreview(ev) || (issue ? `<span class="text-xs text-amber-300">${esc(issue==='empty'?'':issue)}</span>` : '<span class="text-xs text-slate-400" title="Rating unavailable">N/A</span>');
+      const manual='';
       return badge+manual;
     }
     function updateScannerEmpty() {
       const status=document.getElementById('scanner-empty');
       if(!status)return;
       const invalid=scannerRows.filter(r=>r.playerName||r.betMade).filter(r=>PP111.issue(r,pp111Evaluate(r),pp111Roster())).length;
-      status.textContent=invalid?`${invalid} selection(s) need identity or line review. Correct the fields or remove the row before locking.`:'Review all original selections before saving. Unrated verified picks can be tracked without probabilities.';
+      status.textContent=invalid?`${invalid} selection(s) need name or line correction. Correct the fields or remove the row before locking.`:'Review all original selections before saving. Picks without a rating are saved as N/A.';
     }
     function updateScannerRow(i,field,val) {
       const row=scannerRows[i];if(!row||!['playerName','betMade'].includes(field))return;
@@ -4257,7 +4167,7 @@ let ppSearchTimer;function ppSearchRender(){clearTimeout(ppSearchTimer);ppSearch
       v29Save();updateScannerEmpty();
     }
     function pp111Choose(i,name){const row=scannerRows[i];if(!row||!PP111.exact(name,pp111Roster()))return;const input=document.getElementById(`scanner-name-${i}`);if(input)input.value=name;updateScannerRow(i,'playerName',name);}
-    function pp111Confirm(i){const row=scannerRows[i];if(!row||!PP111.validName(row.playerName)||!PP111.pick(row.betMade))return;if(!confirm(`Confirm that ${row.playerName} — ${row.betMade} is exactly what your original ticket says? Unverified picks have no rating.`))return;row.identityConfirmed=true;updateScannerRow(i,'betMade',row.betMade);}
+    
     function pp111ClearHint(i){const row=scannerRows[i];if(!row)return;delete row.gameHint;delete row.verifiedEvent;delete row.identityConfirmed;renderScannerRows();}
     function scannerRowContent(r,i,ev) {
       const raw=r.fromScreenshot&&r.ocrName&&r.ocrName!==r.playerName?`<p class="text-xs text-slate-400">OCR read: ${esc(r.ocrName)} · confirm the correct name.</p>`:'';
@@ -4368,33 +4278,33 @@ let ppSearchTimer;function ppSearchRender(){clearTimeout(ppSearchTimer);ppSearch
 
     function lockAndAddScannedParlay() {
       const invalid=scannerRows.filter(row=>row.playerName||row.betMade).find(row=>PP111.issue(row,pp111Evaluate(row),pp111Roster()));
-      if(invalid){showToast('Correct or remove every unidentified player, wager/payout row, or invalid pick before saving.','error');return;}
+      if(invalid){showToast('Correct incomplete names or invalid selections before saving.','error');return;}
       const valid = scannerRows.map(row => ({row,ev:pp111Evaluate(row)}))
         .filter(entry => entry.row.playerName?.trim() && entry.row.betMade?.trim());
       if(scannerRows.some(r=>!!r.playerName?.trim()!==!!r.betMade?.trim())){showToast('Complete or remove incomplete legs before saving','error');return;}
-      if(valid.some(({ev})=>!scannerRated(ev))){showToast('Some legs are unrated. Review or remove them, or save them as unverified tracking entries.','info');if(!confirm('Save all original legs? Unrated legs will have no probability and may require manual settlement.'))return;}
+      
       if (!valid.length) { showToast('No complete picks to save.', 'info'); return; }
       const rawKeys=valid.map(({row})=>PP62ExtraRating.draftIdentity(row.playerName,row.betMade,row.verifiedEvent));
       if(new Set(rawKeys).size!==rawKeys.length){showToast('Duplicate original selections detected. Remove duplicates before saving.','error');return;}
       const keys = valid.map(({row,ev}) => scannerRated(ev)?PP62ExtraRating.scannerIdentity(ev):PP62ExtraRating.draftIdentity(row.playerName,row.betMade,row.verifiedEvent));
       if(new Set(keys).size!==keys.length){showToast('Duplicate selections detected. Review and remove duplicates before saving.','error');return;}
-      if(!confirm(`Save all ${valid.length} original picks to Tracker?`))return;
+      
       const slip = {
         id: uid('slip'),
         name: document.getElementById('scanner-slip-name')?.value.trim() || 'Scanned Parlay',
         createdAt: new Date().toISOString(),
         stake: Math.max(0, Number(document.getElementById('scanner-stake')?.value) || 0),
-        accountType: valid.some(({ev})=>!scannerRated(ev))?'SHADOW':document.getElementById('scanner-account-type')?.value || 'CONFIRMED',
+        accountType: document.getElementById('scanner-account-type')?.value || 'CONFIRMED',
         outcome: 'ACTIVE',
         legs: [],
       };
       valid.forEach(({row:r,ev}) => {
         if (!scannerRated(ev) && ev?.kind==='PLAYER' && ev.player && Number.isFinite(ev.line)) {
-          slip.legs.push({id:uid('leg'),type:'PLAYER',sport:ev.sport,playerId:ev.player.id,name:ev.name,team:ev.team,matchup:ev.matchup,market:ev.market,side:ev.side,line:ev.line,period:ev.period,predictionDate:liveData.date,predictionOpponent:ev.player.opp,originalPick:r.betMade,description:r.betMade,hitProb:null,rating:'UNRATED',legOutcome:'PENDING'});
+          slip.legs.push({id:uid('leg'),type:'PLAYER',sport:ev.sport,playerId:ev.player.id,name:ev.name,team:ev.team,matchup:ev.matchup,market:ev.market,side:ev.side,line:ev.line,period:ev.period,predictionDate:liveData.date,predictionOpponent:ev.player.opp,originalPick:r.betMade,description:r.betMade,detail:ev.detail,hitProb:null,rating:'UNRATED',legOutcome:'PENDING'});
         } else if (!scannerRated(ev) && ev?.kind==='EXTRA' && ev.extraQuote) {
           slip.legs.push({id:uid('leg'),type:'MANUAL',sport:ev.sport,name:ev.name,matchup:ev.matchup,market:ev.market,side:ev.side,line:ev.line,originalPick:r.betMade,description:r.betMade,hitProb:null,rating:'UNRATED',period:'FULL',extraQuote:ev.extraQuote,legOutcome:'PENDING'});
         } else if (!scannerRated(ev)) {
-          slip.legs.push({id:uid('leg'),type:'MANUAL',name:r.playerName,description:r.betMade,originalPick:r.betMade,hitProb:null,rating:'UNRATED',legOutcome:'PENDING',verification:'UNVERIFIED',sport:ev?.sport||null,matchup:ev?.matchup||null});
+          slip.legs.push({id:uid('leg'),type:'MANUAL',name:r.playerName,description:r.betMade,originalPick:r.betMade,detail:PP47.partial(r.betMade)?'Period-specific history or player identity unavailable':'Player or market not matched',hitProb:null,rating:'UNRATED',legOutcome:'PENDING',verification:'UNVERIFIED',sport:ev?.sport||null,matchup:ev?.matchup||null});
         } else if (ev && ev.kind === 'EXTRA') {
           slip.legs.push({id:uid('leg'),type:'MANUAL',sport:ev.sport,name:ev.name,matchup:ev.matchup,market:ev.market,side:ev.side,line:ev.line,originalPick:r.betMade,description:ev.description,hitProb:ev.hitProb,rating:ev.rating,period:'FULL',extraQuote:ev.extraQuote});
         } else if (ev && ['ATP','WTA'].includes(ev.sport)) {
@@ -4403,7 +4313,7 @@ let ppSearchTimer;function ppSearchRender(){clearTimeout(ppSearchTimer);ppSearch
           slip.legs.push({
             id: uid('leg'), type: 'PLAYER', sport: ev.sport, playerId: ev.player.id, name: ev.name, team: ev.team,
             matchup: ev.matchup, market: ev.market, side: ev.side, line: ev.line, period: ev.period,predictionDate:liveData.date,predictionOpponent:ev.player.opp,modelVersion:ev.modelVersion||"V110",
-            hitProb: ev.hitProb, rating: ev.rating, description: ev.description,
+            hitProb: ev.hitProb, rating: ev.rating, description: ev.description, originalPick:r.betMade,
           });
         } else if (ev && ev.kind === 'GAME') {
           const q=ev.auditQuote;
@@ -4700,19 +4610,19 @@ function papiDistributionV109(player,stat,line,side,period,status){
     function ppEvaluateUncached(player, stat, customLine = null, customSide = null, period = 'FULL') {
  const now=Date.now(), games=(liveData[player.sport]?.games||[]).filter(g=>g.matchup===player.matchup), game=games.length===1?games[0]:null;
  const clean={...player,logs:PP110.history(player,stat,game,now)};
- const main=state.lines[player.id]?.[stat], line=customLine!=null?Number(customLine):getDefaultLineForStat(clean,stat);
+ const line=customLine!=null?Number(customLine):getDefaultLineForStat(clean,stat);
  const saved=pp110ExactQuote(player,stat,line,customSide,game,now);
  const base=evaluateLegacyPlayerProp(clean,stat,line,customSide,period);
  let chosen=customSide||(customLine==null?saved?.side:null)||null;
  if(!chosen&&saved?.line===line){const o=PP110.quoteValid(saved,line,liveData.date,now,Date.parse(game?.startsAt),'OVER'),u=PP110.quoteValid(saved,line,liveData.date,now,Date.parse(game?.startsAt),'UNDER');if(o!==u)chosen=o?'OVER':'UNDER';}
  const q=PP110.distribution(clean,stat,line,chosen,period,base.effStatus,game,now);
  const verified=period==='FULL'&&PP110.quoteValid(saved,line,liveData.date,now,Date.parse(game?.startsAt),q.side);
- if(customLine==null&&!verified){q.hit=null;q.rating='UNRATED';q.confidence='Insufficient Data';q.reason='No verified line or side price';}
+ if(customLine==null&&!verified){q.hit=null;q.rating='UNRATED';q.reason='No verified line or side price';}
  const round=x=>Number.isFinite(x)?+x.toFixed(1):null;
  const recent=clean.logs.slice(0,10).map(g=>({opp:(g.isHome?'v':'@')+g.opp,val:+g[stat],res:+g[stat]===line?'PUSH':+g[stat]>line?'OVER':'UNDER',hit:q.side==='OVER'?+g[stat]>line:+g[stat]<line}));
  const hits=recent.filter(g=>g.hit).length;
  const factors=[...base.factors.slice(0,9).map(f=>({...f,note:'Legacy context diagnostic (not a fitted V110 adjustment) · '+f.note})),{name:'10. Estimated hit probability',val:q.hit==null?'Insufficient Data':q.hit+'%',note:q.reason}];
- return {...base,proj:q.n?round(q.mu):null,sd:q.n?round(q.sd):null,side:q.side,hitProb:round(q.hit),rating:q.rating,overProb:q.hit==null?null:round(q.over),underProb:q.hit==null?null:round(q.under),pushProb:q.hit==null?null:round(q.push),lineLabel:verified?'DAILY SNAPSHOT · UNVALIDATED MODEL':customLine!=null?'ENTERED · UNVALIDATED MODEL':'NO VERIFIED LINE · ESTIMATE',l7Games:recent,l7Hits:hits,l7Pct:Math.round(100*hits/Math.max(1,recent.length)),sampleCount:recent.length,l7Avg:recent.length?round(recent.reduce((a,g)=>a+g.val,0)/recent.length):null,factors,modelVersion:q.model,detail:q.reason,intelligence:{...q,opportunity:{expectedOpp:q.work,roleStability:null},production:{rate:null,matchFactor:null},calibratedProb:null,distribution:q.model,verdict:'UNVALIDATED',rejectReasons:[q.reason],expectedRoiPct:null,edgePp:null}};
+ return {...base,proj:q.n?round(q.mu):null,sd:q.n?round(q.sd):null,side:q.side,hitProb:round(q.hit),rating:q.rating,overProb:q.hit==null?null:round(q.over),underProb:q.hit==null?null:round(q.under),pushProb:q.hit==null?null:round(q.push),lineLabel:verified?'DAILY SNAPSHOT · UNVALIDATED MODEL':customLine!=null?'ENTERED · UNVALIDATED MODEL':'NO VERIFIED LINE · ESTIMATE',l7Games:recent,l7Hits:hits,l7Pct:Math.round(100*hits/Math.max(1,recent.length)),sampleCount:recent.length,l7Avg:recent.length?round(recent.reduce((a,g)=>a+g.val,0)/recent.length):null,factors,modelVersion:q.model,detail:q.reason,intelligence:{...q,dataSupport:PP110.dataSupport(player,stat,period,game,now),opportunity:{expectedOpp:q.work,roleStability:null},production:{rate:null,matchFactor:null},calibratedProb:null,distribution:q.model,verdict:'UNVALIDATED',rejectReasons:[q.reason],expectedRoiPct:null,edgePp:null}};
     }
     function evaluatePlayerProp(player, stat, customLine = null, customSide = null, period = 'FULL') {
       if (!ppDirectoryRendering || customLine != null || period !== 'FULL') return ppEvaluateUncached(player,stat,customLine,customSide,period);
@@ -4833,7 +4743,7 @@ function v29Add(name,bet,quote,gameHint){
 }
 function v29Remove(i){v29Removed={i,row:scannerRows[i]};scannerRows.splice(i,1);v29Save();renderScannerRows();if(document.getElementById('v29-panel').style.display==='flex')v29Clipboard()}
 function v29Undo(){if(v29Removed){scannerRows.splice(v29Removed.i,0,v29Removed.row);v29Removed=null;v29Save();renderScannerRows();if(document.getElementById('v29-panel').style.display==='flex')v29Clipboard()}}
-function v29Close(){document.getElementById('v29-panel').style.display='none'}function v29Clipboard(){document.getElementById('v29-panel').style.display='flex';document.getElementById('v29-legs').innerHTML=scannerRows.map((r,i)=>r.playerName||r.betMade?`<div class="flex justify-between gap-2 py-3 border-b border-borderSubtle"><span>${esc(r.playerName)}<br>${esc(r.betMade)}<br><small>${scannerRated(evaluateScannerRow(r))?'Rated':'Unrated · review required'}</small></span><button class="v29-btn" onclick="v29Remove(${i})">Remove</button></div>`:'').join('')||'No draft picks';}
+function v29Close(){document.getElementById('v29-panel').style.display='none'}function v29Clipboard(){document.getElementById('v29-panel').style.display='flex';document.getElementById('v29-legs').innerHTML=scannerRows.map((r,i)=>r.playerName||r.betMade?`<div class="flex justify-between gap-2 py-3 border-b border-borderSubtle"><span>${esc(r.playerName)}<br>${esc(r.betMade)}<br><small>${scannerRated(evaluateScannerRow(r))?'Rated':'N/A'}</small></span><button class="v29-btn" onclick="v29Remove(${i})">Remove</button></div>`:'').join('')||'No draft picks';}
 
 const v29Leagues={NBA:'basketball/nba',WNBA:'basketball/wnba',NFL:'football/nfl',NHL:'hockey/nhl',MLB:'baseball/mlb',NCAAM:'basketball/mens-college-basketball',NCAAW:'basketball/womens-college-basketball',NCAAF:'football/college-football',ATP:'tennis/atp',WTA:'tennis/wta',EPL:'soccer/eng.1',MLS:'soccer/usa.1',NWSL:'soccer/usa.nwsl',UCL:'soccer/uefa.champions',WSL:'soccer/eng.w.1','Table tennis':null};
 let pp94BoardAt=0;let v29League='NBA',v29Ticket=0,ppLiveAbort,ppLiveFilter='All games',ppLiveEvents=[],ppLiveDay='',ppTennisTournaments=[];
