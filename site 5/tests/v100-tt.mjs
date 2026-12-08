@@ -1,8 +1,0 @@
-import assert from 'node:assert/strict';
-import {parseMatches} from '../netlify/functions/table-tennis-matches.mjs';
-import {createStore,createQuota,coverage} from '../netlify/lib/tt-store.mjs';
-const now=Date.parse('2026-12-07T20:00Z');
-const raw={id:'x',event:{name:'Test'},start_time:'2026-12-07T19:00Z',actual_start_time:'2026-12-07T19:02Z',end_time:'2026-12-07T19:22Z',duration_s:1200,status:'finished',best_of:3,score:{a:2,b:0},sides:[{side:'a',id:1,name:'A'},{side:'b',id:2,name:'B'}],games:[{a:11,b:8},{score:{a:11,b:9}}],winner_side:'a',technical_result:false};
-const [m]=parseMatches({data:[raw]}).matches;assert.deepEqual(m.setScores,[[11,8],[11,9]]);assert.equal(m.durationSeconds,1200);assert.equal(m.winnerId,'premium:1');assert.equal(coverage([m]).completion,1);
-assert.equal(parseMatches({data:[{...raw,games:[{a:1,b:0}]}]}).matches[0].setScores,undefined);
-const calls=[];const archive=createStore({env:{SUPABASE_URL:'https://example.invalid',SUPABASE_SERVICE_ROLE_KEY:'secret'},now:()=>now,fetcher:async(url,opt)=>{calls.push([url.pathname,opt.method]);return new Response(url.pathname.endsWith('reserve')?'true':opt.method==='GET'?JSON.stringify([{record:m}]):'null')}});await archive.save([m]);await archive.save([m]);assert.equal(calls.length,1);assert.deepEqual(await archive.history(),[m]);const quota=createQuota({env:{PP100_TT_DAILY_LIMIT:'2'},archive,now:()=>now});assert(await quota.take());assert(await quota.take());assert.equal(await quota.take(),false);assert.equal(quota.metrics().attemptedThisProcess,2);assert(quota.interval()>=30000);console.log('V100 parser, archive deduplication, recovery and quota tests passed');

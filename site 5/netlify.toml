@@ -1,4 +1,0 @@
-[build]
-  publish = "."
-[functions."tennis-outcomes"]
-  included_files = ["pp43-worker.js", "pp52-props.js"]
