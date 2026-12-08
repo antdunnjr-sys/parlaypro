@@ -110,6 +110,8 @@ input,select,textarea { color-scheme:dark; }
 </style>
 <style>body{padding-bottom:76px} #pp-bottom{position:fixed;bottom:0;left:0;right:0;z-index:45;background:#191919;border-top:1px solid #303030;display:flex;justify-content:center;padding:6px 12px calc(6px + env(safe-area-inset-bottom));gap:8px} #pp-bottom button{flex:1;max-width:180px;border:1px solid #ededed;border-radius:10px;display:flex;flex-direction:column;align-items:center;justify-content:center;gap:3px;color:#bdbdbd;font-size:12px;min-height:48px} #pp-bottom button[aria-pressed=true]{color:white;background:#303030;border-radius:10px} .pp-home-tile{text-align:left;background:#202020;border:1px solid #303030;border-radius:14px;padding:18px;min-height:100px;display:flex;flex-direction:column;gap:12px} .pp-home-tile:hover{background:#292929} .pp-upload{background:#ededed;color:#151515;border-radius:12px;padding:14px;font-weight:700;width:100%} header nav[aria-label="Primary Tabs"],header .nav-tab-btn{display:none!important} body:not(.pp-plays) header .sport-switch-btn{display:none} .pp-games-only #data-cards-grid,.pp-games-only #data-table-wrap,.pp-games-only #pp-prop-filters,.pp-games-only #pp-side-wrap{display:none!important} .pp-props-only #pro-games-section{display:none!important} .text-cyan-300,.text-cyan-400{color:#d1d5db!important} #pp-bottom .pp-scan{color:#151515;background:#ededed;border-radius:12px} </style><style>.v29-btn{border:1px solid #444;border-radius:8px;padding:6px 9px;background:#242424;color:#eee;font-size:12px}#data-cards-grid{grid-template-columns:repeat(var(--v29-cols,3),minmax(0,1fr))!important;gap:8px!important}#data-cards-grid>div{padding:9px!important;overflow-wrap:anywhere}#data-cards-grid>div .flex{flex-wrap:wrap}#data-matchup-pills{display:flex;overflow-x:auto;flex-wrap:nowrap!important}#v29-clip{position:fixed;right:12px;top:8px;z-index:49}#v29-panel{position:fixed;inset:0;background:#0009;z-index:75;display:none;align-items:center;justify-content:center}#v29-panel>div{background:#202020;border:1px solid #444;border-radius:14px;padding:16px;width:min(95vw,480px);max-height:80vh;overflow:auto} @media(max-width:600px){#data-cards-grid>div{padding:5px!important;font-size:10px}#data-cards-grid>div .grid{grid-template-columns:1fr!important}#data-cards-grid>div .text-sm{font-size:11px}#data-cards-grid>div .text-xs{font-size:10px}#data-cards-grid>div .leading-relaxed{display:none}#data-cards-grid>div .px-3{padding-left:3px;padding-right:3px}#pp-bottom{gap:2px!important}}</style><style>#pp-bottom{gap:4px;padding-inline:5px}#pp-bottom button{min-width:0;font-size:11px}#pp-bottom button svg{width:18px;height:18px}#pp-bottom button[aria-pressed=true]{background:#ededed!important;color:#151515!important}</style><style>.pp35-grid{display:grid;grid-template-columns:repeat(auto-fit,minmax(min(100%,230px),1fr));gap:12px}.pp35-card{background:#202020;border:1px solid #303030;border-radius:12px;padding:14px}.pp35-score{display:flex;justify-content:space-between;align-items:center;padding:8px 0}.pp35-score strong{font-size:24px}.pp35-legs{border-top:1px solid #303030;padding:8px 0}.pp35-card small{color:#aaa}.pp35-counts,.pp35-filters{display:flex;gap:8px;flex-wrap:wrap;margin:10px 0}.pp35-counts span{background:#202020;padding:10px;border-radius:8px}.pp35-filters [aria-pressed=true],#v29-live-leagues [aria-pressed=true]{background:#ededed!important;color:#151515!important;box-shadow:none!important}</style><script src="pp47-scanner.js"></script>
 <script>document.addEventListener("DOMContentLoaded",()=>{if(window.pp94StyleFailed){const n=document.createElement("p");n.setAttribute("role","status");n.textContent="Some styling is unavailable. Reload when your connection recovers.";document.body.prepend(n);}});</script>
+<script src="/pp110-engine.js"></script>
+<script src="/pp111-scanner.js"></script>
 </head>
 <body class="min-h-screen flex flex-col font-sans antialiased selection:bg-emerald-500/30 selection:text-emerald-200 overflow-x-hidden"><details id="pp81-admin" style="padding:12px;background:#101827;color:#e2e8f0;font:14px system-ui"><summary>Administrator access (optional)</summary> <input id="pp-email" type="email" placeholder="Email" style="color:#111;background:white;padding:5px"> <input id="pp-password" type="password" placeholder="Password" style="color:#111;background:white;padding:5px"> <button onclick="ppLogin()">Sign in</button> · <button onclick="ppLogout()">Sign out</button> · <button onclick="ppCheck()">Check database</button> · <button onclick="configurePropFeed()">Refresh all sportsbook feeds</button> · <button onclick="ppReloadSaved()">Load saved lines (free)</button> <span id="pp-status" role="status">Public mode · no sign-in required</span></details>
 
@@ -224,7 +226,7 @@ input,select,textarea { color-scheme:dark; }
   <main id="main-content" tabindex="-1" class="flex-1 max-w-[1440px] w-full mx-auto px-3 sm:px-6 py-5 pb-28 space-y-5">
 
     <!-- Optional Status Banner -->
-    <div id="slate-mode-banner" class="hidden"></div><section id="tab-live" class="tab-panel hidden space-y-3"><h2 class="text-xl font-bold">Live Updates</h2><p class="text-xs text-slate-400">Scores and game status only · no live odds</p><div id="v29-live-leagues" class="pp39-selectors"></div><div id="v29-live-results" aria-live="polite"></div></section><section id="tab-home" class="tab-panel hidden space-y-5"><div class="flex justify-between items-center"><h1 class="text-xl font-bold">Sports intelligence</h1><button class="v29-btn" onclick="switchTab('live');v29Live()">Live Updates</button><span class="text-slate-400 text-sm" id="pp-home-date"></span></div><div class="glass-card rounded-2xl p-5 space-y-4"><div class="flex gap-4 items-center"><i data-lucide="scan-line" class="w-10 h-10"></i><div><h2 class="text-xl font-bold">Parlay Scanner</h2><p class="text-slate-400 text-sm">Independent analysis of your exact selections</p></div></div><button class="pp-upload pp37-upload" onclick="openScannerModal()"><i data-lucide="image-plus"></i> Upload your parlay</button><button class="v29-btn w-full" onclick="openScannerModal()">Build or edit selections manually</button></div><div class="pp37-shortcuts grid grid-cols-2 gap-3"><button class="pp-home-tile" onclick="switchTab('live')"><i data-lucide="activity"></i>Live Updates</button><button class="pp-home-tile" onclick="ppOpenPlays('props')"><i data-lucide="users"></i>Player Props</button><button class="pp-home-tile" onclick="ppOpenPlays('games')"><i data-lucide="chart-no-axes-column"></i>Game Lines</button><button class="pp-home-tile" onclick="switchTab('tracker')"><i data-lucide="clipboard-list"></i>Parlay Tracker</button><button class="pp-home-tile" onclick="switchTab('news')"><i data-lucide="newspaper"></i>Injury &amp; News</button><button class="pp-home-tile" onclick="switchTab('bankroll')"><i data-lucide="wallet"></i>Bankroll</button></div><div class="flex justify-between items-center"><h2 class="font-bold">Today's projections</h2><button onclick="ppOpenPlays('props')" class="text-sm">View plays ›</button></div><button class="pp-home-tile w-full" onclick="switchTab('news')">News &amp; injuries</button></section>
+    <div id="slate-mode-banner" class="hidden"></div><section id="tab-live" class="tab-panel hidden space-y-3"><h2 class="text-xl font-bold">Live Updates</h2><p class="text-xs text-slate-400">Scores and game status only · no live odds</p><div id="v29-live-leagues" class="pp39-selectors"></div><div id="v29-live-results" aria-live="polite"></div></section><section id="tab-home" class="tab-panel hidden space-y-5"><div class="flex justify-between items-center"><h1 class="text-xl font-bold">Sports intelligence</h1><button class="v29-btn" onclick="switchTab('live');v29Live()">Live Updates</button><span class="text-slate-400 text-sm" id="pp-home-date"></span></div><div class="glass-card rounded-2xl p-5 space-y-4"><div class="flex gap-4 items-center"><i data-lucide="scan-line" class="w-10 h-10"></i><div><h2 class="text-xl font-bold">Parlay Scanner</h2><p class="text-slate-400 text-sm">Independent analysis of your exact selections</p></div></div><button class="pp-upload pp37-upload" onclick="openScannerModal()"><i data-lucide="image-plus"></i> Upload your parlay</button><button class="v29-btn w-full" onclick="openScannerModal()">Build or edit selections manually</button></div><div class="pp37-shortcuts grid grid-cols-2 gap-3"><button class="pp-home-tile" onclick="switchTab('live')"><i data-lucide="activity"></i>Live Updates</button><button class="pp-home-tile" onclick="ppOpenPlays('props')"><i data-lucide="users"></i>Player Props</button><button class="pp-home-tile" onclick="ppOpenPlays('games')"><i data-lucide="chart-no-axes-column"></i>Game Lines</button><button class="pp-home-tile" onclick="switchTab('tracker')"><i data-lucide="clipboard-list"></i>Parlay Tracker</button><button class="pp-home-tile" onclick="switchTab('news')"><i data-lucide="newspaper"></i>Injury &amp; News</button><button class="pp-home-tile" onclick="switchTab('bankroll')"><i data-lucide="wallet"></i>Bankroll</button></div><div class="flex justify-between items-center"><h2 class="font-bold">Today's projections</h2><button onclick="ppOpenPlays('props')" class="text-sm">View plays ›</button></div><div id="pp107-home" class="glass-card p-3"></div><button class="pp-home-tile w-full" onclick="switchTab('news')">News &amp; injuries</button></section>
 
     <!-- =================================================================== -->
     <!-- TAB 1: EXCLUSIVE PARLAY TRACKER                                     -->
@@ -848,7 +850,7 @@ input,select,textarea { color-scheme:dark; }
         </div>
 
         <div class="flex items-center justify-between gap-2">
-          <span class="text-[11px] font-extrabold uppercase tracking-wider text-cyan-300">Verified picks</span>
+          <span class="text-[11px] font-extrabold uppercase tracking-wider text-cyan-300">Review picks</span>
           <div class="flex items-center gap-2">
             <button onclick="clearScannerRows()" class="px-2.5 py-1 rounded-lg bg-rose-500/10 hover:bg-rose-500/20 border border-rose-500/30 text-rose-300 text-[11px] font-bold">Clear Rows</button>
             <button onclick="addScannerRow()" class="px-2.5 py-1 rounded-lg bg-obsidian hover:bg-surfaceHover border border-borderSubtle text-emerald-300 text-[11px] font-bold">+ Add Row</button>
@@ -1797,7 +1799,7 @@ let ppSearchTimer;function ppSearchRender(){clearTimeout(ppSearchTimer);ppSearch
         const tip = ev.date ? new Date(ev.date).toLocaleTimeString([], { hour: 'numeric', minute: '2-digit' }) : 'TBD';
 
         games.push({
-          id: `ncaam-${ev.id}`, sport: 'NCAAM', tip, venue, isNeutral,
+          id: `ncaam-${ev.id}`, startsAt:ev.date,status:ev.status?.type?.state,completed:ev.status?.type?.completed===true,statusName:ev.status?.type?.name, sport: 'NCAAM', tip, venue, isNeutral,
           away: { abbr: aAbbr, name: away.team.displayName || aAbbr, rank: aRank, record: aRec, net: estimateNcaamNet(aAbbr, aRank, aRec) },
           home: { abbr: hAbbr, name: home.team.displayName || hAbbr, rank: hRank, record: hRec, net: estimateNcaamNet(hAbbr, hRank, hRec) },
           pace: 68.5,
@@ -1896,7 +1898,7 @@ let ppSearchTimer;function ppSearchRender(){clearTimeout(ppSearchTimer);ppSearch
           const tip = ev.date ? new Date(ev.date).toLocaleTimeString([], { hour: 'numeric', minute: '2-digit' }) : 'TBD';
 
           gamesById[ev.id] = {
-            id: `ncaaf-${ev.id}`, sport: 'NCAAF', division, eventName, tip, venue, isNeutral,
+            id: `ncaaf-${ev.id}`, startsAt:ev.date,status:ev.status?.type?.state,completed:ev.status?.type?.completed===true,statusName:ev.status?.type?.name, sport: 'NCAAF', division, eventName, tip, venue, isNeutral,
             away: { abbr: aAbbr, name: away.team.displayName || aAbbr, rank: aRank, record: aRec, power: estimateNcaafPower(aAbbr, aRank, aRec, division) },
             home: { abbr: hAbbr, name: home.team.displayName || hAbbr, rank: hRank, record: hRec, power: estimateNcaafPower(hAbbr, hRank, hRec, division) },
             baseTotal: 49.5,
@@ -2241,17 +2243,19 @@ let ppSearchTimer;function ppSearchRender(){clearTimeout(ppSearchTimer);ppSearch
     function getEligibleStatsForPlayer(player) {
       const sport = player.sport || 'NBA';
       const all = SPORT_STATS[sport] || SPORT_STATS.NBA;
+      const extra=Object.entries(state.lines[player.id]||{}).filter(([st,q])=>PP110.supported(sport,st)&&q.source==='LIVE'&&q.date===liveData.date).map(([st])=>st);
+      const withObserved=xs=>[...new Set([...xs,...extra])];
       if (sport === 'NFL') {
         const pos = String(player.pos || '').toUpperCase();
-        if (pos === 'QB') return ['PASS_YDS', 'PASS_TD', 'COMP', 'RUSH_YDS', 'ANY_TD'];
-        if (pos === 'RB' || pos === 'FB') return ['RUSH_YDS', 'RUSH_REC', 'REC', 'REC_YDS', 'ANY_TD'];
-        return ['REC_YDS', 'REC', 'RUSH_REC', 'ANY_TD'];
+        if (pos === 'QB') return withObserved(['PASS_YDS', 'PASS_TD', 'COMP', 'RUSH_YDS', 'ANY_TD']);
+        if (pos === 'RB' || pos === 'FB') return withObserved(['RUSH_YDS', 'RUSH_REC', 'REC', 'REC_YDS', 'ANY_TD']);
+        return withObserved(['REC_YDS', 'REC', 'RUSH_REC', 'ANY_TD']);
       }
       if (sport === 'NHL') {
-        if (String(player.pos || '').toUpperCase() === 'G') return ['SAVES'];
-        return ['SOG', 'PTS', 'GOALS', 'AST', 'BLOCKS'];
+        if (String(player.pos || '').toUpperCase() === 'G') return withObserved(['SAVES']);
+        return withObserved(['SOG', 'PTS', 'GOALS', 'AST', 'BLOCKS']);
       }
-      return all;
+      return withObserved(all);
     }
 
     function getBestPropForPlayer(player) {
@@ -2594,6 +2598,15 @@ let ppSearchTimer;function ppSearchRender(){clearTimeout(ppSearchTimer);ppSearch
       try{if(navigator.locks)await navigator.locks.request('pp-odds-budget-v4',work);else await work();}finally{paidBusy=false;}
     }
 
+    // Read-only quote index: exact event, player, stat, line and side. Reset per cache read.
+    const pp110QuoteBoards=new Map();
+    function pp110ExactQuote(p,stat,line,side,game,now=Date.now()){
+      if(!game?.id)return null;const main=state.lines[p.id]?.[stat];
+      if(String(main?.eventId)===String(game.id)&&main.providerTimestampVerified===true&&PP110.quoteValid(main,line,liveData.date,now,Date.parse(game.startsAt),side))return main;
+      const qs=(pp110QuoteBoards.get(p.sport)||[]).filter(q=>q.playerId===String(p.id)&&q.eventId===String(game.id)&&q.stat===stat&&PP110.quoteValid(q,line,liveData.date,now,Date.parse(game.startsAt),side));
+      return qs.sort((a,b)=>Date.parse(b.bookAt)-Date.parse(a.bookAt)||a.book.localeCompare(b.book))[0]||null;
+    }
+    function pp110AlternateQuotes(p,stat,side){const game=liveData[p.sport]?.games?.find(g=>g.matchup===p.matchup),now=Date.now();const lines=[...new Set((pp110QuoteBoards.get(p.sport)||[]).filter(q=>q.playerId===String(p.id)&&q.eventId===String(game?.id)&&q.stat===stat&&PP110.quoteValid(q,q.line,liveData.date,now,Date.parse(game?.startsAt),side)).map(q=>q.line))];return lines.sort((a,b)=>a-b);}
     async function ppReadSavedLines(sport,games,players,map,store,signal){
       const endpoint='https://kwbvjtifadalztgaylcv.supabase.co/functions/v1/odds-cache';
       const headers={'Content-Type':'application/json','apikey':'sb_publishable_y-e3XLuMMiYIxI_fGPxFmw_LioA9jLM'};
@@ -2606,27 +2619,30 @@ let ppSearchTimer;function ppSearchRender(){clearTimeout(ppSearchTimer);ppSearch
       const statMap={points:'PTS',rebounds:'REB',assists:'AST',threepointers:'3PM',threepointersmade:'3PM',threesmade:'3PM',steals:'STL',blocks:'BLK',pointsreboundsassists:'PRA',pointsrebounds:'PR',pointsassists:'PA',reboundsassists:'RA',passingyards:'PASS_YDS',passingtouchdowns:'PASS_TD',passingcompletions:'COMP',rushingyards:'RUSH_YDS',receivingyards:'REC_YDS',receptions:'REC',rushingreceivingyards:'RUSH_REC',shotsongoal:'SOG',goals:'GOALS',blockedshots:'BLOCKS',saves:'SAVES',goaliesaves:'SAVES'};
       const entries=(manifest.entries||[]).filter(e=>{const u=new URL(e.cache_key);return u.pathname.includes('/'+league+'/')||u.searchParams.get('leagueID')===sport;});
       entries.sort((a,b)=>{const rank=x=>x.includes('parlay-api.com')?0:x.includes('sportsgameodds.com')?1:2;return rank(a.cache_key)-rank(b.cache_key)||Date.parse(b.fetched_at)-Date.parse(a.fetched_at);});
-      let read=0,rows=0,matched=0,failed=0; const expected=new Map(); const issues=[];
-      function add(g,name,stat,line,book,over,under,at,bookAt,explicit=true){rows++;if(!g||!stat||line==null||!Number.isFinite(Number(line))){issues.push(`Unmapped quote: ${name} ${stat||"unknown market"}`);return;}const ps=players.filter(p=>p.matchup===g.matchup&&norm(p.name)===norm(name));if(ps.length!==1){issues.push(`Unmatched player: ${name} ${g.matchup} ${stat}`);return;}if(Number.isFinite(Date.parse(bookAt))&&Date.parse(bookAt)>Date.parse(g.startsAt)){issues.push('Post-start quote: '+name);return;}if(!Number.isFinite(Date.parse(bookAt))&&at>Date.parse(g.startsAt)){issues.push('Unknown pregame timestamp: '+name);return;}matched++;expected.set(ps[0].id+":"+stat,{p:ps[0],stat});store(ps[0],stat,line,book,over,under,at,bookAt,explicit);}
+      let read=0,rows=0,matched=0,failed=0; const expected=new Map(); const issues=[]; const inventory=[]; const observedQuotes=[]; const record=(market,status)=>{inventory.push({market:String(market||"unknown"),status});};
+      function add(g,name,stat,line,book,over,under,at,bookAt,explicit=true,alternate=false){rows++;if(!g||!stat||line==null||!Number.isFinite(Number(line))){record(stat,!stat||!PP110.supported(sport,stat)?"unsupported":"unmatched");}if(!g||!stat||line==null||!Number.isFinite(Number(line))){issues.push(`Unmapped quote: ${name} ${stat||"unknown market"}`);return;}const ps=players.filter(p=>p.matchup===g.matchup&&norm(p.name)===norm(name));if(ps.length!==1){record(stat,"unmatched");issues.push(`Unmatched player: ${name} ${g.matchup} ${stat}`);return;}if(Number.isFinite(Date.parse(bookAt))&&Date.parse(bookAt)>Date.parse(g.startsAt)){issues.push('Post-start quote: '+name);return;}if(!Number.isFinite(Date.parse(bookAt))&&at>Date.parse(g.startsAt)){issues.push('Unknown pregame timestamp: '+name);return;}matched++;record(stat,PP110.supported(sport,stat)?"excluded":"unsupported");const t=Date.parse(bookAt),price=x=>x!==null&&x!==undefined&&x!==''&&Number.isFinite(Number(x))&&Math.abs(Number(x))>=100?Number(x):null;
+ if(PP110.supported(sport,stat)&&g.id&&Number.isFinite(t)&&book&&!['prizepicks','underdog','sleeper','betr','pick6'].includes(String(book).toLowerCase()))observedQuotes.push({playerId:String(ps[0].id),eventId:String(g.id),stat,line:Number(line),source:'LIVE',validation:'V25',date:liveData.date,updatedAt:at,bookAt:new Date(t).toISOString(),book:String(book),overOdds:price(over),underOdds:price(under),alternate});
+ if(!alternate){expected.set(ps[0].id+":"+stat,{p:ps[0],stat});store(ps[0],stat,line,book,over,under,at,bookAt,explicit);}}
       for(const entry of entries){if(signal.aborted)break;try{
         const u=new URL(entry.cache_key);const response=await PP58.cacheFetch(endpoint,{method:'POST',headers,signal,body:JSON.stringify({url:entry.cache_key,refresh:false})});if(!response.ok){failed++;continue;}const body=await response.json();read++;const at=Date.parse(entry.fetched_at);
         if(u.hostname==='parlay-api.com'){
           const list=Array.isArray(body)?body:Array.isArray(body.data)?body.data:Array.isArray(body.props)?body.props:[];
           for(const x of list){
-            if(String(x.period).toUpperCase()!=='FULL'||x.is_alternate===true||x.is_main===false||x.is_main_line===false||['prizepicks','underdog','sleeper','betr','pick6'].includes(String(x.bookmaker).toLowerCase()))continue;
+            if(String(x.period).toUpperCase()!=='FULL'||['prizepicks','underdog','sleeper','betr','pick6'].includes(String(x.bookmaker).toLowerCase()))continue;
             const name=x.player_name||x.player;const label=norm(x.market);const aliases={anytimetds:'ANY_TD',anytimetouchdowns:'ANY_TD',anytimetouchdownscorer:'ANY_TD',anytimetouchdown:'ANY_TD',passcompletions:'COMP',completions:'COMP',passingtds:'PASS_TD',rushingandreceivingyards:'RUSH_REC',rushreceivingyards:'RUSH_REC'};
             const stat=(sport==='NHL'&&x.market_key==='player_assists'?'AST':map[x.market_key])||(sport==='NHL'&&label==='blocks'?'BLOCKS':statMap[label])||aliases[label]||(sport==='NFL'&&label.endsWith('toscoreatouchdown')?'ANY_TD':null);
             let g=x.commence_time?findGame(x.home_team,x.away_team,x.commence_time):null;
             if(!x.commence_time&&x.game_date===liveData.date){const gs=games.filter(g=>team(g.homeName,x.home_team)&&team(g.awayName,x.away_team) );if(gs.length===1)g=gs[0];}
             // Missing main-line flags are not proof of a main line. Require explicit main or corroboration by another book below.
             const explicit=x.is_main===true||x.is_main_line===true;
-            add(g,name,stat,x.line,x.bookmaker,x.over_price??x.over_odds??x.over?.price,x.under_price??x.under_odds??x.under?.price,at,x.last_update??x.updated_at,explicit);
+            add(g,name,stat,x.line,x.bookmaker,x.over_price??x.over_odds??x.over?.price,x.under_price??x.under_odds??x.under?.price,at,x.last_update??x.updated_at,explicit,x.is_alternate===true||x.is_main===false||x.is_main_line===false);
           }
         }else if(u.hostname==='api.sportsgameodds.com'){
-          for(const e of body.data||[]){if(!e.status?.startsAt||getLocalDateKey(new Date(e.status.startsAt))!==liveData.date)continue;const g=findGame(e.teams?.home?.names?.long,e.teams?.away?.names?.long,e.status.startsAt);for(const o of Object.values(e.odds||{})){if(o.periodID!=='game'||o.betTypeID!=='ou'||o.sideID!=='over'||!o.playerID)continue;const ep=e.players?.[o.playerID];const name=ep?.name||ep?.names?.display||(typeof o.marketName==='string'&&o.marketName.endsWith(' Over/Under')?o.marketName.slice(0,-11).replace(/\s+(?:Assists|Points|Rebounds|Goals|Shots on Goal|Saves|Blocked Shots|Passing Yards|Rushing Yards|Receiving Yards|Receptions|Passing Touchdowns|Passing Completions)$/i,''):null);if(typeof name!=='string')continue;const opp=e.odds?.[o.opposingOddID];for(const [book,v] of Object.entries(o.byBookmaker||{})){const under=opp?.byBookmaker?.[book];if(!v.available||!under?.available||v.isAlternate===true||under.isAlternate===true||v.overUnder==null||Number(v.overUnder)!==Number(under.overUnder))continue;add(g,name,(sport==='NHL'&&norm(o.statID)==='blocks'?'BLOCKS':statMap[norm(o.statID)]),v.overUnder,book,v.odds,under.odds,at,v.lastUpdatedAt);}}}
+          for(const e of body.data||[]){if(!e.status?.startsAt||getLocalDateKey(new Date(e.status.startsAt))!==liveData.date)continue;const g=findGame(e.teams?.home?.names?.long,e.teams?.away?.names?.long,e.status.startsAt);for(const o of Object.values(e.odds||{})){if(o.periodID!=='game'||o.betTypeID!=='ou'||o.sideID!=='over'||!o.playerID)continue;const ep=e.players?.[o.playerID];const name=ep?.name||ep?.names?.display||(typeof o.marketName==='string'&&o.marketName.endsWith(' Over/Under')?o.marketName.slice(0,-11).replace(/\s+(?:Assists|Points|Rebounds|Goals|Shots on Goal|Saves|Blocked Shots|Passing Yards|Rushing Yards|Receiving Yards|Receptions|Passing Touchdowns|Passing Completions)$/i,''):null);if(typeof name!=='string')continue;const opp=e.odds?.[o.opposingOddID];for(const [book,v] of Object.entries(o.byBookmaker||{})){const under=opp?.byBookmaker?.[book];if(!v.available||!under?.available||v.overUnder==null||Number(v.overUnder)!==Number(under.overUnder))continue;add(g,name,(sport==='NHL'&&norm(o.statID)==='blocks'?'BLOCKS':statMap[norm(o.statID)]),v.overUnder,book,v.odds,under.odds,at,v.lastUpdatedAt,true,v.isAlternate===true||under.isAlternate===true);}}}
         }else if(body.commence_time&&getLocalDateKey(new Date(body.commence_time))===liveData.date){const g=findGame(body.home_team,body.away_team,body.commence_time);for(const book of body.bookmakers||[])for(const market of book.markets||[])for(const o of market.outcomes||[]){const td=market.key==='player_anytime_td';if(o.name!==(td?'Yes':'Over'))continue;const under=market.outcomes.find(x=>x.name===(td?'No':'Under')&&x.description===o.description&&x.point===o.point);if(!under&&!td)continue;add(g,o.description,(sport==='NHL'&&market.key==='player_assists'?'AST':map[market.key]),td?0.5:o.point,book.title,o.price,under?.price,at,market.last_update||book.last_update);}}
       }catch(e){failed++;}}
-      window.ppAudit ||= {}; window.ppAudit[sport]={expected:[...expected.values()],issues,failed,read};
+      if(!signal.aborted)pp110QuoteBoards.set(sport,observedQuotes);
+      window.ppAudit ||= {}; window.ppAudit[sport]={expected:[...expected.values()],issues,failed,read,inventory};
       return `Saved cache: ${entries.length} entries, ${read} read, ${rows} eligible rows, ${matched} matched, ${failed} failed, ${issues.length} mapping/timestamp exclusions`;
     }
 
@@ -2639,10 +2655,10 @@ let ppSearchTimer;function ppSearchRender(){clearTimeout(ppSearchTimer);ppSearch
       const candidates=new Map();
       function store(p,stat,line,book,overOdds,underOdds,at,bookAt,explicit=true){
         const price=x=>x!==null&&x!==undefined&&x!==''&&Number.isFinite(Number(x))&&Math.abs(Number(x))>=100;
-        const ts=Number.isFinite(Date.parse(bookAt))?Date.parse(bookAt):at;const n=Number(line);bookAt=new Date(ts).toISOString();
-        if(signal.aborted)return;if(!p||!stat||!getEligibleStatsForPlayer(p).includes(stat)){reject('unsupported player market');return;}if(line==null||line===''||!Number.isFinite(n)||!book){reject('invalid line/book');return;}if(!Number.isFinite(ts)||!Number.isFinite(at)||ts>Date.now()+60000||at>Date.now()+60000||Date.now()-Math.min(ts,at)>86400000){reject('timestamp');return;}
+        const providerTimestampVerified=Number.isFinite(Date.parse(bookAt));const ts=providerTimestampVerified?Date.parse(bookAt):at;const n=Number(line);if(!Number.isFinite(ts)){reject('timestamp');return;}bookAt=new Date(ts).toISOString();
+        if(signal.aborted)return;if(!p||!stat||!PP110.supported(sport,stat)){reject('unsupported player market');return;}if(line==null||line===''||!Number.isFinite(n)||!book){reject('invalid line/book');return;}if(!Number.isFinite(ts)||!Number.isFinite(at)||ts>Date.now()+60000||at>Date.now()+60000||Date.now()-Math.min(ts,at)>86400000){reject('timestamp');return;}
         if(['prizepicks','underdog','sleeper','betr','pick6'].includes(String(book).toLowerCase()))return;
-        const id=p.id+':'+stat;const prev=candidates.get(id)||[];prev.push({p,stat,line:n,book:String(book),overOdds:price(overOdds)?Number(overOdds):null,underOdds:price(underOdds)?Number(underOdds):null,at,bookAt,ts,explicit});candidates.set(id,prev);
+        const id=p.id+':'+stat;const prev=candidates.get(id)||[];prev.push({p,stat,line:n,book:String(book),overOdds:price(overOdds)?Number(overOdds):null,underOdds:price(underOdds)?Number(underOdds):null,at,bookAt,ts,explicit,providerTimestampVerified,eventId:games.find(g=>g.matchup===p.matchup)?.id??null});candidates.set(id,prev);
       }
       for(const p of players)for(const [st,v] of Object.entries(state.lines[p.id]||{}))if(v.source==='LIVE'&&v.date!==liveData.date)delete state.lines[p.id][st];
       if(window.ppRefresh && games.some(g=>Date.parse(g.startsAt)>Date.now())){
@@ -2663,7 +2679,7 @@ let ppSearchTimer;function ppSearchRender(){clearTimeout(ppSearchTimer);ppSearch
         const byBook=new Map();for(const q of quotes){if(!q.explicit&&!quotes.some(r=>r.book.toLowerCase()!==q.book.toLowerCase()&&r.line===q.line)){const same=quotes.filter(r=>r.book.toLowerCase()===q.book.toLowerCase()&&r.ts===q.ts);const unique=new Set(same.map(r=>r.line)).size===1;const paired=q.overOdds!==null&&q.underOdds!==null;const balanced=paired&&Math.abs((q.overOdds<0?-q.overOdds/(100-q.overOdds):100/(100+q.overOdds))-(q.underOdds<0?-q.underOdds/(100-q.underOdds):100/(100+q.underOdds)))<=0.12;if(!unique||(!balanced&&!(q.stat==='ANY_TD'&&q.line===0.5&&q.overOdds!==null))){reject('main line ambiguous');continue;}q.inferred=true;}const k=q.book.toLowerCase();const old=byBook.get(k);if(!old||q.ts>old.ts)byBook.set(k,q);else if(q.ts===old.ts&&q.line!==old.line)byBook.set(k,{...old,conflict:true});}
         const q=[...byBook.values()].filter(x=>!x.conflict).sort((a,b)=>b.ts-a.ts||a.book.localeCompare(b.book))[0];if(!q){reject('no qualifying book');continue;}
         const cur=(state.lines[q.p.id] ||= {})[q.stat];if(cur&&cur.source!=='LIVE')continue;
-        state.lines[q.p.id][q.stat]={line:q.line,source:'LIVE',book:q.book,overOdds:q.overOdds,underOdds:q.underOdds,date:liveData.date,updatedAt:q.at,bookAt:q.bookAt,validation:'V25',mainInferred:!!q.inferred};updated++;
+        state.lines[q.p.id][q.stat]={line:q.line,source:'LIVE',book:q.book,overOdds:q.overOdds,underOdds:q.underOdds,date:liveData.date,updatedAt:q.at,bookAt:q.bookAt,validation:'V25',mainInferred:!!q.inferred,eventId:q.eventId,providerTimestampVerified:q.providerTimestampVerified};updated++;
       }
       if(signal.aborted)return;
       feedStatus[sport]=`${updated} saved player markets (explicit, corroborated or inferred main). ${errors?'Some feed requests failed. ':''}Missing lines remain unavailable. ${diagnostics.join(' | ')} | Rejections: ${Object.entries(rejected).map(([k,v])=>k+': '+v).join(', ')||'none'}`;
@@ -3066,7 +3082,7 @@ let ppSearchTimer;function ppSearchRender(){clearTimeout(ppSearchTimer);ppSearch
       }
 
       const bucket = liveData[sport];
-      const games = (bucket.games || []).filter((g) => state.dataMatchup === 'ALL' || g.matchup === state.dataMatchup);
+      const games = (bucket.games || []).filter(g=>PP107.accepts(g,PP107.get())).filter((g) => state.dataMatchup === 'ALL' || g.matchup === state.dataMatchup);
       wrap.classList.remove('hidden');
       if (head) {
         head.textContent = sport === 'NFL'
@@ -3154,7 +3170,7 @@ let ppSearchTimer;function ppSearchRender(){clearTimeout(ppSearchTimer);ppSearch
       if (filterSel && filterSel.value !== filterF) filterSel.value = filterF;
       const sortF = document.getElementById('ncaam-sort')?.value || 'CONF_DESC';
 
-      const evals = (liveData.ncaamGames || []).map((g) => evaluateNcaamWinner(g)).filter((ev) => {
+      const evals = (liveData.ncaamGames || []).filter(g=>PP107.accepts(g,PP107.get())).map((g) => evaluateNcaamWinner(g)).filter((ev) => {
         const g = ev.game;
         if(state.dataMatchup!=="ALL" && state.dataMatchup!==`${g.away.abbr} @ ${g.home.abbr}`) return false;
         if (filterF === 'RANKED' && !g.away.rank && !g.home.rank) return false;
@@ -3236,7 +3252,7 @@ let ppSearchTimer;function ppSearchRender(){clearTimeout(ppSearchTimer);ppSearch
       if (filterSel && filterSel.value !== filterF) filterSel.value = filterF;
       const sortF = document.getElementById('ncaaf-sort')?.value || 'DIV_RANK';
 
-      const evals = (liveData.ncaafGames || []).map((g) => evaluateNcaafWinner(g)).filter((ev) => {
+      const evals = (liveData.ncaafGames || []).filter(g=>PP107.accepts(g,PP107.get())).map((g) => evaluateNcaafWinner(g)).filter((ev) => {
         const g = ev.game;
         if(state.dataMatchup!=="ALL" && state.dataMatchup!==`${g.away.abbr} @ ${g.home.abbr}`) return false;
         if (filterF === 'FBS' && g.division !== 'FBS') return false;
@@ -3416,7 +3432,7 @@ let ppSearchTimer;function ppSearchRender(){clearTimeout(ppSearchTimer);ppSearch
 
       if(state.ppPlayMode==='games') return;
       const pills = document.getElementById('data-matchup-pills');
-      pills.innerHTML = ['ALL', ...bucket.games.map((g) => g.matchup)].map((m) => `
+      pills.innerHTML = ['ALL', ...bucket.games.filter(g=>PP107.accepts(g,PP107.get())).map((g) => g.matchup)].map((m) => `
         <button onclick="state.dataMatchup='${m}'; renderDataDirectory();" class="px-3 py-1.5 rounded-xl text-xs font-bold whitespace-nowrap border transition-all ${
           state.dataMatchup === m ? 'bg-emerald-500/20 border-emerald-500/45 text-emerald-300' : 'bg-obsidian border-borderSubtle text-slate-400 hover:text-white'
         }">${m === 'ALL' ? `All ${sp} Games (${bucket.games.length})` : m}</button>
@@ -3772,7 +3788,7 @@ let ppSearchTimer;function ppSearchRender(){clearTimeout(ppSearchTimer);ppSearch
         '3PM': '3PM', '3PT': '3PM', THREES: '3PM',
         STEALS: 'STL', STL: 'STL',
         BLOCKS: 'BLK', BLK: 'BLK',
-        PRA: 'PRA', PR: 'PR', PA: 'PA', RA: 'RA', PTSREB:'PR',PTSAST:'PA',REBAST:'RA',PTSREBAST:'PRA',PASSYARDS:'PASS_YDS',PASSINGTOUCHDOWNS:'PASS_TD',PASSINGCOMPLETIONS:'COMP',RUSHINGRECEIVINGYARDS:'RUSH_REC',RUSHRECYDS:'RUSH_REC',BLOCKEDSHOTS:'BLOCKS',THREEPOINTERS:'3PM','3POINTERS':'3PM',POINTSREBOUNDS:'PR', POINTSASSISTS:'PA', REBOUNDSASSISTS:'RA', POINTSREBOUNDSASSISTS:'PRA', TORECORDADOUBLEDOUBLE:'DD', DOUBLEDOUBLE:'DD', TORECORDATRIPLEDOUBLE:'TD3', TRIPLEDOUBLE:'TD3',
+        PRA: 'PRA', PR: 'PR', PA: 'PA', RA: 'RA', PTSREB:'PR',PTSAST:'PA',REBAST:'RA',PTSREBAST:'PRA',PTSREBSASTS:'PRA',PTSREBS:'PR',PTSASTS:'PA',REBSASTS:'RA',REBS:'REB',ASTS:'AST',PASSYARDS:'PASS_YDS',PASSINGTOUCHDOWNS:'PASS_TD',PASSINGCOMPLETIONS:'COMP',RUSHINGRECEIVINGYARDS:'RUSH_REC',RUSHRECYDS:'RUSH_REC',BLOCKEDSHOTS:'BLOCKS',THREEPOINTERS:'3PM','3POINTERS':'3PM',POINTSREBOUNDS:'PR', POINTSASSISTS:'PA', REBOUNDSASSISTS:'RA', POINTSREBOUNDSASSISTS:'PRA', TORECORDADOUBLEDOUBLE:'DD', DOUBLEDOUBLE:'DD', TORECORDATRIPLEDOUBLE:'TD3', TRIPLEDOUBLE:'TD3',
         PASSYDS: 'PASS_YDS', PASSINGYARDS: 'PASS_YDS', PASS_YDS: 'PASS_YDS',
         PASSTD: 'PASS_TD', PASSINGTDS: 'PASS_TD', PASS_TD: 'PASS_TD',
         COMP: 'COMP', COMPLETIONS: 'COMP',
@@ -3803,7 +3819,7 @@ let ppSearchTimer;function ppSearchRender(){clearTimeout(ppSearchTimer);ppSearch
       if(/^(?:to score an? |to score )?(?:anytime )?(?:td|touchdown)(?: scorer)?$/i.test(t))return {side:'OVER',line:.5,stat:'ANY_TD'};
       return null;
     }
-    function ppExtractRows(text, roster) { return PP47.extractWithGames(text, roster); }
+    function ppExtractRows(text, roster) { return PP111.parse(text, roster); }
     function evaluateScannerRow(row) {
       if(PP47.partial(row.betMade))return null;
       try{return pp48Evaluate(row)}catch(e){return null}
@@ -3824,16 +3840,14 @@ let ppSearchTimer;function ppSearchRender(){clearTimeout(ppSearchTimer);ppSearch
         const parsed=ppParsePick(raw,player.sport);if(!parsed)return null;({side,line,stat}=parsed);
         const playerGames=eligibleGames.filter(g=>g.sport===player.sport&&g.matchup===player.matchup);
         if(playerGames.length!==1)return null;
-        const quote=state.lines[player.id]?.[stat],now=Date.now();
+        const now=Date.now(),quote=pp110ExactQuote(player,stat,line,side,playerGames[0],now);
         const price=side==='OVER'?quote?.overOdds:quote?.underOdds;
         if(quote?.source!=='LIVE'||!['V24','V25'].includes(quote.validation)||quote.date!==liveData.date||
           quote.line!==line||!Number.isFinite(price)||Math.abs(price)<100||
-          !Number.isFinite(quote.updatedAt)||!Number.isFinite(Date.parse(quote.bookAt))||Math.max(quote.updatedAt,Date.parse(quote.bookAt))>now+60000||now-Math.min(quote.updatedAt,Date.parse(quote.bookAt))>86400000)return null;
-        if(['DD','TD3'].includes(stat)&&player.sport==='NBA'){const logs=(player.logs||[]).filter(g=>['PTS','REB','AST','STL','BLK'].every(k=>g[k]!=null&&Number.isFinite(+g[k]))); const n=logs.length;const hits=logs.filter(g=>{const x=Number(['PTS','REB','AST','STL','BLK'].filter(k=>+g[k]>=10).length>=(stat==='DD'?2:3));return side==='OVER'?x>line:x<line;}).length;return {kind:'PLAYER',sport:player.sport,player,name:player.name,team:player.team,matchup:player.matchup,market:stat,side,line,period:'FULL',hitProb:n>0?Math.round(1000*(hits+2)/(n+4))/10:null,rating:n>0?papiRating(100*(hits+2)/(n+4)):'UNRATED',description:player.name+' '+bet,detail:n>0?'Smoothed historical frequency · '+n+' games':'Recognized · no usable history'};}
-        if(!getEligibleStatsForPlayer(player).includes(stat)||!(player.logs||[]).some(g=>g[stat]!=null&&Number.isFinite(Number(g[stat]))))return {kind:'PLAYER',sport:player.sport,player,name:player.name,team:player.team,matchup:player.matchup,market:stat,side,line,period:'FULL',hitProb:null,rating:'UNRATED',description:player.name+' '+raw,detail:'Recognized selection · market or history unavailable'};
+          !Number.isFinite(quote.updatedAt)||!Number.isFinite(Date.parse(quote.bookAt))||Math.max(quote.updatedAt,Date.parse(quote.bookAt))>now+60000||now-Math.min(quote.updatedAt,Date.parse(quote.bookAt))>86400000)return {kind:"PLAYER",sport:player.sport,player,name:player.name,team:player.team,matchup:player.matchup,market:stat,side,line,period:"FULL",hitProb:null,rating:"UNRATED",description:player.name+" "+raw,detail:PP110.supported(player.sport,stat)?"Insufficient Data: exact cached quote unavailable":"Unsupported market"};
         const ev=evaluatePlayerProp(player,stat,line,side,'FULL');
         if(ev.side!==side||Number(ev.line)!==line)return null;
-        return {kind:'PLAYER',sport:player.sport,player,name:player.name,team:player.team,matchup:player.matchup,market:stat,side,line,period:'FULL',hitProb:ev.hitProb,rating:ev.rating,description:player.name+' '+bet,detail:'Original pick · model projection '+ev.proj};
+        return {kind:'PLAYER',sport:player.sport,player,name:player.name,team:player.team,matchup:player.matchup,market:stat,side,line,period:'FULL',hitProb:ev.hitProb,rating:ev.rating,description:player.name+' '+bet,modelVersion:ev.modelVersion,detail:ev.hitProb==null?(ev.detail||'Insufficient Data'):'Original pick · '+ev.modelVersion+' · model projection '+ev.proj};
       }
       if(players.length)return null;
       let hit=hits.length===1?hits[0]:null;
@@ -3885,7 +3899,7 @@ let ppSearchTimer;function ppSearchRender(){clearTimeout(ppSearchTimer);ppSearch
       const ev = evaluatePlayerProp(p, stat, null, side, period);
       if (period !== 'FULL' || ev.line !== line || ev.side !== side || !pp95Trackable(p,ev)) {showToast('Selection unavailable or changed. Review the current line.', 'error');return false;}
       const rated=pp91Rated(p,ev);
-      const leg={id:uid('leg'),type:'PLAYER',sport:p.sport,playerId:p.id,name:p.name,team:p.team,matchup:p.matchup,market:stat,side,line,period,predictionDate:liveData.date,predictionOpponent:p.opp,eventId:liveData[p.sport]?.games?.find(g=>g.matchup===p.matchup)?.id||null,modelVersion:'V87',hitProb:rated?ev.hitProb:null,rating:rated?ev.rating:'UNRATED',description:`${side} ${line} ${stat}`,legOutcome:'PENDING'};
+      const leg={id:uid('leg'),type:'PLAYER',sport:p.sport,playerId:p.id,name:p.name,team:p.team,matchup:p.matchup,market:stat,side,line,period,predictionDate:liveData.date,predictionOpponent:p.opp,eventId:liveData[p.sport]?.games?.find(g=>g.matchup===p.matchup)?.id||null,modelVersion:ev.modelVersion||'V110',hitProb:rated?ev.hitProb:null,rating:rated?ev.rating:'UNRATED',description:`${side} ${line} ${stat}`,legOutcome:'PENDING'};
       if(v29Building){v29Add(p.name,leg.description,null,{first:p.matchup.split(/\s+@\s+/)[0],second:p.matchup.split(/\s+@\s+/)[1]});return true;}
       return pp95Append(leg);
     }
@@ -4204,68 +4218,74 @@ let ppSearchTimer;function ppSearchRender(){clearTimeout(ppSearchTimer);ppSearch
       </div>`;
     }
 
+    function pp111Roster() {
+      const players=Object.values(liveData).flatMap(x=>Array.isArray(x?.players)?x.players:[]);
+      const games=[...Object.values(liveData).flatMap(x=>Array.isArray(x?.games)?x.games:[]),...(liveData.ncaamGames||[]),...(liveData.ncaafGames||[])];
+      const teams=games.flatMap(g=>[g.homeName,g.awayName,typeof g.home==='object'?g.home.name:g.home,typeof g.away==='object'?g.away.name:g.away,g.home?.abbr,g.away?.abbr,g.matchup]);
+      return PP111.roster([...players,...teams,...(window.pp111ExtraRoster?.()||[])]);
+    }
+    function pp111Evaluate(row) {
+      if (!PP111.validName(row.playerName)||!PP111.pick(row.betMade)) return null;
+      return evaluateScannerRow(row);
+    }
+    function pp111Suggestions(row,i) {
+      const query=row.playerName||row.ocrName||'';
+      return PP111.suggestions(query,pp111Roster()).map(n=>`<button type="button" data-pp111-name="${esc(n)}" onclick="pp111Choose(${i},this.dataset.pp111Name)" class="v29-btn text-xs">${esc(n)}</button>`).join(' ');
+    }
+    function pp111Status(row,i,ev) {
+      const issue=PP111.issue(row,ev,pp111Roster());
+      const badge=scannerRowPreview(ev) || `<span class="text-xs text-amber-300">${esc(issue==='empty'?'':issue||ev?.detail||'Unrated · manual tracking only')}</span>`;
+      const manual=issue&&issue!=='empty'&&PP111.validName(row.playerName)&&PP111.pick(row.betMade)
+        ? `<button type="button" class="v29-btn text-xs" onclick="pp111Confirm(${i})">Confirm name &amp; pick manually</button>`:'';
+      return badge+manual;
+    }
     function updateScannerEmpty() {
-      const status = document.getElementById('scanner-empty');
-      if (!status) return;
-      status.textContent = document.querySelector('#scanner-rows-container [data-rated="true"]') ?
-        '' : 'Unrated selections remain visible. Review before saving to Tracker.';
+      const status=document.getElementById('scanner-empty');
+      if(!status)return;
+      const invalid=scannerRows.filter(r=>r.playerName||r.betMade).filter(r=>PP111.issue(r,pp111Evaluate(r),pp111Roster())).length;
+      status.textContent=invalid?`${invalid} selection(s) need identity or line review. Correct the fields or remove the row before locking.`:'Review all original selections before saving. Unrated verified picks can be tracked without probabilities.';
     }
-
-    function updateScannerRow(i, field, val) {
-      const row = scannerRows[i];
-      if (!row) return;
-      if ((field === 'playerName' || field === 'betMade') && row[field] !== val) {
-        delete row.gameHint;
-        delete row.verifiedEvent;
+    function updateScannerRow(i,field,val) {
+      const row=scannerRows[i];if(!row||!['playerName','betMade'].includes(field))return;
+      if(row[field]!==val){delete row.identityConfirmed;delete row.verifiedEvent;}
+      row[field]=val;
+      const container=document.getElementById(`scanner-row-${i}`),ev=pp111Evaluate(row);
+      if(container){
+        const badge=document.getElementById(`scanner-row-badge-${i}`);if(badge)badge.innerHTML=pp111Status(row,i,ev);
+        const suggestions=document.getElementById(`scanner-suggestions-${i}`);if(suggestions)suggestions.innerHTML=pp111Suggestions(row,i);
+        container.dataset.rated=String(!!scannerRated(ev));
       }
-      row[field] = val;
-      const container = document.getElementById(`scanner-row-${i}`);
-      if (container) {
-        const ev = evaluateScannerRow(row);
-        if (row.fromScreenshot) {
-          container.innerHTML = scannerRowContent(row, i, ev);
-        } else {
-          const badge = document.getElementById(`scanner-row-badge-${i}`);
-          if (badge) badge.innerHTML = scannerRowPreview(ev);
-        }
-        container.dataset.rated = String(!!scannerRated(ev));
-      }
-      v29Save();
-      updateScannerEmpty();
+      v29Save();updateScannerEmpty();
     }
-
-    function scannerRowContent(r, i, ev) {
-        // Keep unresolved original selections visible for review.
-        const previewHtml = scannerRowPreview(ev) || (r.playerName&&r.betMade?' <span class="text-xs text-amber-300">Unrated · review required</span>':'');
-        return `
-          <div class="bg-obsidian/70 border border-borderSubtle rounded-xl p-3 space-y-2">
-            <div class="grid grid-cols-1 sm:grid-cols-2 gap-2">
-              <label class="text-[10px] font-bold text-slate-400">PLAYER / TEAM
-                <input value="${esc(r.playerName)}" ${r.fromScreenshot?'readonly':''} oninput="updateScannerRow(${i}, 'playerName', this.value)" placeholder="e.g. Josh Allen, Connor McDavid, or Chiefs" class="mt-1 w-full bg-surface border border-borderSubtle rounded-lg px-2.5 py-2 text-xs text-white outline-none focus:border-emerald-400">
-              </label>
-              <label class="text-[10px] font-bold text-slate-400">PICK / LINE
-                <input value="${esc(r.betMade)}" ${r.fromScreenshot?'readonly':''} oninput="updateScannerRow(${i}, 'betMade', this.value)" placeholder="e.g. Over 245.5 PASS_YDS, Over 3.5 SOG, or -3.5" class="mt-1 w-full bg-surface border border-borderSubtle rounded-lg px-2.5 py-2 text-xs text-white outline-none focus:border-emerald-400">
-              </label>
-            </div>
-            <div class="flex items-center justify-between gap-2 pt-1 border-t border-borderSubtle/50">
-              <div id="scanner-row-badge-${i}" class="flex items-center gap-2 min-w-0">${previewHtml}</div>
-              <div class="flex items-center gap-2.5 shrink-0">
-                <button onclick="v29Remove(${i})" class="text-[10px] font-bold text-rose-300 hover:text-rose-200">Remove</button>
-              </div>
-            </div>
-          </div>
-        `;
+    function pp111Choose(i,name){const row=scannerRows[i];if(!row||!PP111.exact(name,pp111Roster()))return;const input=document.getElementById(`scanner-name-${i}`);if(input)input.value=name;updateScannerRow(i,'playerName',name);}
+    function pp111Confirm(i){const row=scannerRows[i];if(!row||!PP111.validName(row.playerName)||!PP111.pick(row.betMade))return;if(!confirm(`Confirm that ${row.playerName} — ${row.betMade} is exactly what your original ticket says? Unverified picks have no rating.`))return;row.identityConfirmed=true;updateScannerRow(i,'betMade',row.betMade);}
+    function pp111ClearHint(i){const row=scannerRows[i];if(!row)return;delete row.gameHint;delete row.verifiedEvent;delete row.identityConfirmed;renderScannerRows();}
+    function scannerRowContent(r,i,ev) {
+      const raw=r.fromScreenshot&&r.ocrName&&r.ocrName!==r.playerName?`<p class="text-xs text-slate-400">OCR read: ${esc(r.ocrName)} · confirm the correct name.</p>`:'';
+      const original=r.fromScreenshot&&r.ocrPick&&r.ocrPick!==r.betMade?`<p class="text-xs text-slate-400">Original OCR pick: ${esc(r.ocrPick)}</p>`:'';
+      return `<div class="bg-obsidian/70 border border-borderSubtle rounded-xl p-3 space-y-2">
+        <div class="grid grid-cols-1 sm:grid-cols-2 gap-2">
+          <label class="text-[10px] font-bold text-slate-400">PLAYER / TEAM
+            <input id="scanner-name-${i}" value="${esc(r.playerName)}" oninput="updateScannerRow(${i}, 'playerName', this.value)" autocomplete="off" placeholder="Type player or team name" class="mt-1 w-full bg-surface border border-borderSubtle rounded-lg px-2.5 py-2 text-xs text-white outline-none focus:border-emerald-400">
+          </label>
+          <label class="text-[10px] font-bold text-slate-400">PICK / LINE
+            <input id="scanner-pick-${i}" value="${esc(r.betMade)}" oninput="updateScannerRow(${i}, 'betMade', this.value)" placeholder="e.g. Over 21.5 Points" class="mt-1 w-full bg-surface border border-borderSubtle rounded-lg px-2.5 py-2 text-xs text-white outline-none focus:border-emerald-400">
+          </label>
+        </div>${raw}${original}
+        ${r.gameHint?`<p class="text-xs text-slate-400">Game context: ${esc(r.gameHint.first)} / ${esc(r.gameHint.second)} <button type="button" class="v29-btn" onclick="pp111ClearHint(${i})">Clear context</button></p>`:''}
+        <div id="scanner-suggestions-${i}" class="flex flex-wrap gap-1" aria-label="Matching player or team suggestions">${pp111Suggestions(r,i)}</div>
+        <div class="flex items-center justify-between gap-2 pt-1 border-t border-borderSubtle/50">
+          <div id="scanner-row-badge-${i}" class="flex flex-wrap items-center gap-2 min-w-0" aria-live="polite">${pp111Status(r,i,ev)}</div>
+          <button type="button" onclick="v29Remove(${i})" class="text-[10px] font-bold text-rose-300 hover:text-rose-200">Remove</button>
+        </div></div>`;
     }
-
     function renderScannerRows() {
-      const host = document.getElementById('scanner-rows-container');
-      if (!host) return;
-      host.innerHTML = scannerRows.map((row, i) => {
-        const ev = evaluateScannerRow(row);
-        return `<div id="scanner-row-${i}" data-rated="${!!scannerRated(ev)}">${scannerRowContent(row, i, ev)}</div>`;
-      }).join('');
-      v29Save();
-      updateScannerEmpty();
+      const host=document.getElementById('scanner-rows-container');if(!host)return;
+      // Preserve focus and typed text when data refreshes during active review.
+      const active=document.activeElement,focused=active?.id?.match(/^scanner-(name|pick)-(\d+)$/),selection=focused?[active.selectionStart,active.selectionEnd]:null;
+      host.innerHTML=scannerRows.map((row,i)=>{const ev=pp111Evaluate(row);return `<div id="scanner-row-${i}" data-rated="${!!scannerRated(ev)}">${scannerRowContent(row,i,ev)}</div>`;}).join('');
+      if(focused&&selection){const input=document.getElementById(active.id);if(input){input.focus({preventScroll:true});try{input.setSelectionRange(...selection)}catch{}}}
+      v29Save();updateScannerEmpty();
     }
 
     function preprocessSlipImage(file) {
@@ -4298,20 +4318,38 @@ let ppSearchTimer;function ppSearchRender(){clearTimeout(ppSearchTimer);ppSearch
         if (lbl) lbl.textContent = 'Enhancing screenshot contrast...';
         const processed = await preprocessSlipImage(file);
         if (lbl) lbl.textContent = 'Reading legs...';
-        let ocrWorker; let timer; const result = await (async()=>{try{ocrWorker=await Tesseract.createWorker('eng',1,{
-          logger: (m) => {
-            if (m.status === 'recognizing text') {
-              const pct = Math.round((m.progress || 0) * 100);
-              document.getElementById('scanner-progress-pct').textContent = `${pct}%`;
-              document.getElementById('scanner-progress-bar').style.width = `${pct}%`;
+        let ocrWorker; let parsed=[];
+        const deadline=Date.now()+60000;
+        const bounded=async fn=>{let t;try{return await Promise.race([fn(),new Promise((_,reject)=>{t=setTimeout(()=>reject(Error('OCR timed out')),Math.max(1,deadline-Date.now()))})])}finally{clearTimeout(t)}};
+        try {
+          ocrWorker=await Tesseract.createWorker('eng',1,{logger:m=>{if(m.status==='recognizing text'){
+            const pct=Math.round((m.progress||0)*100);const p=document.getElementById('scanner-progress-pct'),bar=document.getElementById('scanner-progress-bar');if(p)p.textContent=`${pct}%`;if(bar)bar.style.width=`${pct}%`;
+          }}});
+          // Sparse text mode handles separate ticket rows and avoids interpreting the entire ticket as a paragraph.
+          await ocrWorker.setParameters({tessedit_pageseg_mode:'11',preserve_interword_spaces:'1'});
+          const result=await bounded(()=>ocrWorker.recognize(processed));
+          const lines=Array.isArray(result.data.lines)&&result.data.lines.length?result.data.lines.slice().sort((a,b)=>(a.bbox?.y0||0)-(b.bbox?.y0||0)):null;
+          const roster=pp111Roster();
+          parsed=ppExtractRows(lines||result.data.text,roster);
+          // Retry only name-region OCR; keep first-pass prop thresholds unchanged.
+          if(lines&&processed?.getContext&&Date.now()<deadline-3000){
+            if(lbl)lbl.textContent='Checking player names…';
+            await ocrWorker.setParameters({tessedit_pageseg_mode:'7',preserve_interword_spaces:'1'});
+            let attempts=0;
+            for(const row of parsed){
+              if(PP111.exact(row.playerName,roster)||attempts>=8||Date.now()>deadline-3000)continue;
+              const box=PP111.cropBox(row,lines,processed.width,processed.height);if(!box)continue;
+              attempts++;
+              const crop=document.createElement('canvas');crop.width=Math.round(box.width*2);crop.height=Math.round(box.height*2);
+              const ctx=crop.getContext('2d');const pixels=processed.getContext('2d').getImageData(box.x,box.y,box.width,box.height).data;let brightness=0,count=0;for(let j=0;j<pixels.length;j+=64){brightness+=pixels[j];count++;}ctx.filter=(brightness/Math.max(1,count)<128?'invert(100%) ':'')+'contrast(120%)';ctx.drawImage(processed,box.x,box.y,box.width,box.height,0,0,crop.width,crop.height);
+              try{const retry=await bounded(()=>ocrWorker.recognize(crop));const raw=PP111.clean(retry.data.text);row.ocrRetryName=raw;const name=PP111.recovered(raw,roster);if(name)row.playerName=name;else if(!row.playerName&&PP111.validName(raw))row.playerName=raw;}catch{break;}
             }
-          },
-        }); return await Promise.race([ocrWorker.recognize(processed),new Promise((_,reject)=>{timer=setTimeout(()=>reject(Error('OCR timed out')),60000)})]);}finally{clearTimeout(timer);if(ocrWorker)await ocrWorker.terminate();}})();
-        const parsed = ppExtractRows(result.data.text,Object.values(liveData).flatMap(x=>Array.isArray(x?.players)?x.players:[]));
+          }
+        } finally {if(ocrWorker)await ocrWorker.terminate();}
         scannerRows = [...scannerRows.filter(r=>r.playerName||r.betMade),
           ...parsed.map(row => ({...row,fromScreenshot:true}))];
         renderScannerRows();
-        showToast(parsed.length ? 'Checking screenshot picks against available markets.' :
+        showToast(parsed.length ? 'Review player names and exact picks before locking.' :
           'No complete picks could be read from this screenshot.', 'info');
       } catch (err) {
         showToast('Could not read that screenshot. Try a clearer image or enter rows manually.', 'error');
@@ -4322,7 +4360,9 @@ let ppSearchTimer;function ppSearchRender(){clearTimeout(ppSearchTimer);ppSearch
     }
 
     function lockAndAddScannedParlay() {
-      const valid = scannerRows.map(row => ({row,ev:evaluateScannerRow(row)}))
+      const invalid=scannerRows.filter(row=>row.playerName||row.betMade).find(row=>PP111.issue(row,pp111Evaluate(row),pp111Roster()));
+      if(invalid){showToast('Correct or remove every unidentified player, wager/payout row, or invalid pick before saving.','error');return;}
+      const valid = scannerRows.map(row => ({row,ev:pp111Evaluate(row)}))
         .filter(entry => entry.row.playerName?.trim() && entry.row.betMade?.trim());
       if(scannerRows.some(r=>!!r.playerName?.trim()!==!!r.betMade?.trim())){showToast('Complete or remove incomplete legs before saving','error');return;}
       if(valid.some(({ev})=>!scannerRated(ev))){showToast('Some legs are unrated. Review or remove them, or save them as unverified tracking entries.','info');if(!confirm('Save all original legs? Unrated legs will have no probability and may require manual settlement.'))return;}
@@ -4355,7 +4395,7 @@ let ppSearchTimer;function ppSearchRender(){clearTimeout(ppSearchTimer);ppSearch
         } else if (ev && ev.kind === 'PLAYER') {
           slip.legs.push({
             id: uid('leg'), type: 'PLAYER', sport: ev.sport, playerId: ev.player.id, name: ev.name, team: ev.team,
-            matchup: ev.matchup, market: ev.market, side: ev.side, line: ev.line, period: ev.period,predictionDate:liveData.date,predictionOpponent:ev.player.opp,modelVersion:"V87",
+            matchup: ev.matchup, market: ev.market, side: ev.side, line: ev.line, period: ev.period,predictionDate:liveData.date,predictionOpponent:ev.player.opp,modelVersion:ev.modelVersion||"V110",
             hitProb: ev.hitProb, rating: ev.rating, description: ev.description,
           });
         } else if (ev && ev.kind === 'GAME') {
@@ -4624,7 +4664,7 @@ let ppSearchTimer;function ppSearchRender(){clearTimeout(ppSearchTimer);ppSearch
       };
     })();
 
-function papiDistribution(player,stat,line,side,period,status){
+function papiDistributionV109(player,stat,line,side,period,status){
  const valid=v=>v!==null&&v!==undefined&&v!==''&&Number.isFinite(Number(v));
  const logs=(player.logs||[]).filter(g=>valid(g[stat]));
  const n=logs.length, unavailable=period!=='FULL'||['OUT','DOUBTFUL','QUESTIONABLE'].includes(status)||n===0||!Number.isFinite(line);
@@ -4651,16 +4691,21 @@ function papiDistribution(player,stat,line,side,period,status){
  return {n,ess,mu:mu*role,sd:spread,over,under,push,side:selected,hit:unavailable?null:hit,rating,stress,work:target,confidence:unavailable?'Insufficient':ess>=25?'Higher sample support':'Limited sample support'};
 }
     function ppEvaluateUncached(player, stat, customLine = null, customSide = null, period = 'FULL') {
- const base=evaluateLegacyPlayerProp(player,stat,customLine,customSide,period);
- const saved=state.lines[player.id]?.[stat];
- const verified=saved?.source==='LIVE'&&['V24','V25'].includes(saved.validation)&&saved.date===liveData.date&&Number.isFinite(saved.line)&&saved.line===base.line&&period==='FULL'&&Number.isFinite(saved.updatedAt)&&Number.isFinite(Date.parse(saved.bookAt))&&Date.now()-Math.min(saved.updatedAt,Date.parse(saved.bookAt))<=86400000&&Math.max(saved.updatedAt,Date.parse(saved.bookAt))<=Date.now()+60000;
- const q=papiDistribution(player,stat,base.line,customSide||(customLine==null?saved?.side:null)||null,period,base.effStatus);
- if(customLine==null&&!verified){q.hit=null;q.rating='UNRATED';q.confidence='No verified line';}
- const round=x=>x==null?null:+x.toFixed(1);
- const recent=(player.logs||[]).filter(g=>g[stat]!=null&&g[stat]!==''&&Number.isFinite(+g[stat])).slice(0,10).map(g=>({opp:(g.isHome?'v':'@')+g.opp,val:+g[stat],res:+g[stat]===base.line?'PUSH':+g[stat]>base.line?'OVER':'UNDER',hit:q.side==='OVER'?+g[stat]>base.line:+g[stat]<base.line}));
+ const now=Date.now(), games=(liveData[player.sport]?.games||[]).filter(g=>g.matchup===player.matchup), game=games.length===1?games[0]:null;
+ const clean={...player,logs:PP110.history(player,stat,game,now)};
+ const main=state.lines[player.id]?.[stat], line=customLine!=null?Number(customLine):getDefaultLineForStat(clean,stat);
+ const saved=pp110ExactQuote(player,stat,line,customSide,game,now);
+ const base=evaluateLegacyPlayerProp(clean,stat,line,customSide,period);
+ let chosen=customSide||(customLine==null?saved?.side:null)||null;
+ if(!chosen&&saved?.line===line){const o=PP110.quoteValid(saved,line,liveData.date,now,Date.parse(game?.startsAt),'OVER'),u=PP110.quoteValid(saved,line,liveData.date,now,Date.parse(game?.startsAt),'UNDER');if(o!==u)chosen=o?'OVER':'UNDER';}
+ const q=PP110.distribution(clean,stat,line,chosen,period,base.effStatus,game,now);
+ const verified=period==='FULL'&&PP110.quoteValid(saved,line,liveData.date,now,Date.parse(game?.startsAt),q.side);
+ if(customLine==null&&!verified){q.hit=null;q.rating='UNRATED';q.confidence='Insufficient Data';q.reason='No verified line or side price';}
+ const round=x=>Number.isFinite(x)?+x.toFixed(1):null;
+ const recent=clean.logs.slice(0,10).map(g=>({opp:(g.isHome?'v':'@')+g.opp,val:+g[stat],res:+g[stat]===line?'PUSH':+g[stat]>line?'OVER':'UNDER',hit:q.side==='OVER'?+g[stat]>line:+g[stat]<line}));
  const hits=recent.filter(g=>g.hit).length;
- const factors=[{name:'Context-weighted projection',val:round(q.mu),note:'Recency, opponent and venue similarity; provisional weights'},{name:'Effective sample',val:round(q.ess),note:q.confidence},{name:'Observed volatility',val:round(q.sd),note:'Smoothed empirical distribution'},{name:'Workload proxy',val:round(q.work),note:'Observed usage only; not confirmed future workload'},{name:'Sensitivity range',val:q.hit==null?'Unavailable':`${round(Math.min(...q.stress))}–${round(Math.max(...q.stress))}%`,note:'Illustrative ±10% production scenarios; not calibrated' }];
- return {...base,proj:q.n?round(q.mu):null,sd:q.n?round(q.sd):null,side:q.side,hitProb:round(q.hit),rating:q.rating,overProb:q.hit==null?null:round(q.over),underProb:q.hit==null?null:round(q.under),pushProb:q.hit==null?null:round(q.push),lineLabel:verified?'DAILY SNAPSHOT · UNVALIDATED MODEL':customLine!=null?'ENTERED · UNVALIDATED MODEL':'NO VERIFIED LINE · ESTIMATE',l7Games:recent,l7Hits:hits,l7Pct:Math.round(100*hits/Math.max(1,recent.length)),sampleCount:recent.length,l7Avg:recent.length?round(recent.reduce((a,g)=>a+g.val,0)/recent.length):null,factors,intelligence:{...q,opportunity:{expectedOpp:q.work,roleStability:null},production:{rate:null,matchFactor:null},calibratedProb:null,distribution:'PAPI_SMOOTHED_EMPIRICAL',verdict:'UNVALIDATED',rejectReasons:['Prospective calibration pending'],expectedRoiPct:null,edgePp:null}};
+ const factors=[...base.factors.slice(0,9).map(f=>({...f,note:'Legacy context diagnostic (not a fitted V110 adjustment) · '+f.note})),{name:'10. Estimated hit probability',val:q.hit==null?'Insufficient Data':q.hit+'%',note:q.reason}];
+ return {...base,proj:q.n?round(q.mu):null,sd:q.n?round(q.sd):null,side:q.side,hitProb:round(q.hit),rating:q.rating,overProb:q.hit==null?null:round(q.over),underProb:q.hit==null?null:round(q.under),pushProb:q.hit==null?null:round(q.push),lineLabel:verified?'DAILY SNAPSHOT · UNVALIDATED MODEL':customLine!=null?'ENTERED · UNVALIDATED MODEL':'NO VERIFIED LINE · ESTIMATE',l7Games:recent,l7Hits:hits,l7Pct:Math.round(100*hits/Math.max(1,recent.length)),sampleCount:recent.length,l7Avg:recent.length?round(recent.reduce((a,g)=>a+g.val,0)/recent.length):null,factors,modelVersion:q.model,detail:q.reason,intelligence:{...q,opportunity:{expectedOpp:q.work,roleStability:null},production:{rate:null,matchFactor:null},calibratedProb:null,distribution:q.model,verdict:'UNVALIDATED',rejectReasons:[q.reason],expectedRoiPct:null,edgePp:null}};
     }
     function evaluatePlayerProp(player, stat, customLine = null, customSide = null, period = 'FULL') {
       if (!ppDirectoryRendering || customLine != null || period !== 'FULL') return ppEvaluateUncached(player,stat,customLine,customSide,period);
@@ -4688,6 +4733,7 @@ function papiDistribution(player,stat,line,side,period,status){
       for(const sp of ['ncaam','ncaaf'])if(liveData[sp+'Mode']!=='LIVE ESPN')issues.push(sp+' schedule unavailable');
       return {ok:issues.length===0,counts,issues};
     };
+    window.pp110CoverageAudit=()=>Object.fromEntries(['NBA','NFL','NHL'].map(sport=>{const a=window.ppAudit?.[sport];const rows=(a?.expected||[]).map(({p,stat})=>{const ev=evaluatePlayerProp(p,stat);return {market:stat,status:!PP110.supported(sport,stat)?'unsupported':Number.isFinite(ev.hitProb)?'rated':'insufficient',reason:ev.detail};});return [sport,{observedMainMarkets:PP110.audit(rows),observedRows:PP110.audit(a?.inventory||[]),cachedThresholds:pp110QuoteBoards.get(sport)?.length||0,cacheRead:a?.read||0,failed:a?.failed||0,issues:a?.issues||[],complete:false,reason:'Partial provider inventory: raw-row exclusions are not rating outcomes; pagination not independently certified'}]}));
     function gradeLeg(id, outcome) {
       const leg = getActiveSlip()?.legs.find(l=>l.id===id); if(!leg)return;
       leg.legOutcome=outcome; saveState(); renderReliabilityHub();
@@ -4798,7 +4844,7 @@ async function v29Live(league=v29League){v29League=league;const ticket=++v29Tick
  if(data.scores.status==='ok'){
   if(data.scores.source)append(target,'p',data.scores.source+(data.scores.fetchedAt?' · '+new Date(data.scores.fetchedAt).toLocaleString():''));
   if(!data.scores.matches.length)append(target,'p','No matches in today’s score feed.');
-  if(data.scores.partial)append(target,'p','Showing the first page of today’s score feed.');
+  if(data.scores.partial)append(target,'small','Some matches may be missing.');
   if(data.scores.stale)append(target,'p','Showing the last available Setka Cup score update.');
   PP97TT.cards(target,[...data.scores.matches].sort((a,b)=>Number(b.status==='live')-Number(a.status==='live')),data.rows,data.scores.stale,history,data.scores,"live");
   if(!data.scores.stale)window.PP98TT?.settleBoard([...history,...data.scores.matches]);
@@ -4811,7 +4857,7 @@ async function v29Live(league=v29League){v29League=league;const ticket=++v29Tick
  }else if(data.scores.status!=='ok'){
   append(target,'p','The shared odds cache has no upcoming table tennis matches.');
  }
- host.replaceChildren(...target.childNodes);
+ const oldGrid=host.querySelector('.pp97-grid'),newGrid=target.querySelector('.pp97-grid');if(oldGrid&&newGrid){const oldCards=new Map([...oldGrid.children].map(c=>[c.dataset.matchKey,c]));for(const c of [...newGrid.children]){const old=oldCards.get(c.dataset.matchKey);if(old&&old.innerHTML===c.innerHTML&&old.hidden===c.hidden){old.onclick=c.onclick;old.querySelector('button').onclick=c.querySelector('button').onclick;c.replaceWith(old);}}const input=host.querySelector('.pp106-tools input');const focused=input===document.activeElement;const pos=focused?input.selectionStart:null;host.replaceChildren(...target.childNodes);if(focused){const next=host.querySelector('.pp106-tools input');next?.focus();next?.setSelectionRange(pos,pos);}}else host.replaceChildren(...target.childNodes);
  return;
 }
 delete host.dataset.ttBoard;
@@ -4826,7 +4872,7 @@ if(!v29Leagues[league]){host.textContent='Score feed unavailable.';return;}try{c
 }else{ppLiveEvents=j.events;ppTennisTournaments=[];}
 ppLiveDay=day;ppLiveRender();}catch(e){if(ticket===v29Ticket){if(ppLiveDay&&ppLiveEvents.length&&Date.now()-pp94BoardAt<900000){pp36Retrieved=pp36Retrieved.startsWith('Delayed')?pp36Retrieved:'Delayed · '+pp36Retrieved.toLowerCase();ppLiveRender();}else {ppLiveEvents=[];ppTennisTournaments=[];ppLiveDay='';host.textContent='Live scores unavailable. Feed coverage not verified; retrying while open.';}}}}
 
-document.addEventListener('DOMContentLoaded',()=>{try{scannerRows=JSON.parse(localStorage.getItem('pp29draft')||'[]');if(!Array.isArray(scannerRows))scannerRows=[];scannerRows=scannerRows.filter(r=>r&&typeof r.playerName==='string'&&typeof r.betMade==='string').map(r=>({...r,fromScreenshot:r.fromScreenshot??!!(r.playerName&&r.betMade)}));v29Building=JSON.parse(localStorage.getItem('pp29building')||'false');v29Cols(localStorage.getItem('pp29cols')==='5'?5:3)}catch(e){}v29Save();});
+document.addEventListener('DOMContentLoaded',()=>{try{scannerRows=JSON.parse(localStorage.getItem('pp29draft')||'[]');if(!Array.isArray(scannerRows))scannerRows=[];scannerRows=scannerRows.filter(r=>r&&typeof r.playerName==='string'&&typeof r.betMade==='string').map(r=>({...r,fromScreenshot:r.fromScreenshot??!!(r.playerName&&r.betMade)})).map(r=>r.fromScreenshot&&!PP111.validName(r.playerName)?{...r,ocrName:r.ocrName||r.playerName,playerName:'',identityConfirmed:false}:r);v29Building=JSON.parse(localStorage.getItem('pp29building')||'false');v29Cols(localStorage.getItem('pp29cols')==='5'?5:3)}catch(e){}v29Save();});
 </script><style>#pp30-nav{position:fixed;bottom:12px;left:12px;z-index:90;display:flex;gap:6px}#pp30-dialog{background:#202020;color:#ededed;border:1px solid #404040;border-radius:16px;width:min(850px,94vw);max-height:85vh;padding:22px}#pp30-dialog::backdrop{background:#000b}.pp30-grid{display:grid;grid-template-columns:repeat(auto-fit,minmax(210px,1fr));gap:10px}.pp30-card{border:1px solid #404040;border-radius:10px;padding:14px}.pp30-muted{color:#aaa;font-size:13px}.pp30-card strong{color:#86efac}</style>
 <div id="pp30-nav"><button class="v29-btn" id="pp30-admin" hidden onclick="pp30Open('admin')">API Intelligence</button></div><dialog id="pp30-dialog"><button class="v29-btn" style="float:right" onclick="this.closest('dialog').close()">Close</button><h2 id="pp30-title"></h2><div id="pp30-content"></div></dialog>
 <script>
@@ -4866,9 +4912,9 @@ function pp31Nav(){
  const group=Object.keys(pp31Groups).find(k=>pp31Groups[k].includes(pp31League))||'Basketball';
  const fields=document.createElement('div');fields.className='pp41-fields';root.append(fields);
  function field(label,items,value,fn){const wrap=document.createElement('label');wrap.textContent=label;const sel=document.createElement('select');for(const item of items)sel.add(new Option(item==='ALL'?'All games':item,item));sel.value=items.includes(value)?value:items[0];sel.onchange=()=>fn(sel.value);wrap.append(sel);fields.append(wrap)}
- field('Sport',Object.keys(pp31Groups),group,g=>pp31Pick(pp31Groups[g][0]));field('League',pp31Groups[group],pp31League,pp31Pick);
+ fields.append(PP107.control(v=>{PP107.set(v);state.dataMatchup='ALL';renderDataDirectory()}));field('Sport',Object.keys(pp31Groups),group,g=>pp31Pick(pp31Groups[g][0]));field('League',pp31Groups[group],pp31League,pp31Pick);
  if(group==='Soccer'){const opts=['All competitions',...PP62Extra.competitions(pp31League).map(c=>c.name)];field('Competition',opts,pp31Comp,x=>{pp31Comp=x;renderDataDirectory()})}
- const games=pp31League==='NCAAM'?liveData.ncaamGames:pp31League==='NCAAF'?liveData.ncaafGames:pp31Supported.includes(pp31League)?liveData[pp31League]?.games:[];const names=(games||[]).map(g=>g.matchup||`${g.away?.abbr} @ ${g.home?.abbr}`);if(pp31Supported.includes(pp31League))field('Available games',['ALL',...new Set(names)],state.dataMatchup,pp31Game);
+ const games=pp31League==='NCAAM'?liveData.ncaamGames:pp31League==='NCAAF'?liveData.ncaafGames:pp31Supported.includes(pp31League)?liveData[pp31League]?.games:[];const names=(games||[]).filter(g=>PP107.accepts(g,PP107.get())).map(g=>g.matchup||`${g.away?.abbr} @ ${g.home?.abbr}`);if(pp31Supported.includes(pp31League))field('Available games',['ALL',...new Set(names)],state.dataMatchup,pp31Game);
  if(pp31Supported.includes(pp31League)&&!names.length){const msg=document.createElement('small');msg.textContent='No games in the current schedule.';root.append(msg)}
  const bar=document.createElement('div');bar.className='pp41-bar';root.append(bar);
  function toggle(items,value,fn,label){const d=document.createElement('div');d.className='pp31-strip';d.setAttribute('role','group');d.setAttribute('aria-label',label);for(const item of items){const b=document.createElement('button');b.type='button';b.textContent=item;b.setAttribute('aria-pressed',String(item===value));b.onclick=()=>fn(item);d.append(b)}bar.append(d)}
@@ -4923,7 +4969,7 @@ header .nav-tab-btn[aria-pressed="true"],
 Object.assign(v29Leagues,{'La Liga':'soccer/esp.1','Bundesliga':'soccer/ger.1','Serie A':'soccer/ita.1','Ligue 1':'soccer/fra.1','Europa League':'soccer/uefa.europa','Liga F':'soccer/esp.w.1','UWCL':'soccer/uefa.wchampions','Table Tennis':null});delete v29Leagues['Table tennis'];
 const pp36Base='https://site.api.espn.com/apis/site/v2/sports/';let pp36Retrieved='',pp36DetailTicket=0,pp36DetailAbort,pp36Busy=false,pp36Wire=[],pp36WireIndex=0,pp36WireBusy=false;const pp36Team=t=>t.team?.shortDisplayName||t.athlete?.displayName||t.team?.abbreviation||'Competitor';const pp36Img=t=>{const u=t.team?.logo;return typeof u==='string'&&/^https:\/\/a\.espncdn\.com\//.test(u)?'<img loading="lazy" alt="" src="'+esc(u)+'">':''};
 function pp36Score(e){return (e.competitions?.[0]?.competitors||[]).map(t=>`<div class="pp36-score">${pp36Img(t)}<span>${esc(pp36Team(t))}</span><strong>${esc(t.score??'—')}</strong></div>`).join('')}
-ppLiveRender=function(){const tennis=['ATP','WTA'].includes(v29League);const host=document.getElementById('v29-live-results');const legs=(state.slips||[]).filter(s=>!s.outcome||['ACTIVE','PENDING'].includes(s.outcome)).flatMap(s=>s.legs||[]);const cards=ppLiveEvents.map((e,i)=>{const c=e.competitions?.[0]?.competitors||[];const names=c.map(t=>t.team?.abbreviation?.toUpperCase());const matched=legs.filter(l=>l.sport===v29League&&(tennis?String(l.tennisMatch?.id)===String(e.id):String(l.predictionDate||'').replace(/-/g,'')===ppLiveDay&&names.length===2&&names.every(n=>n&&String(l.matchup||'').toUpperCase().split(/[^A-Z0-9]+/).includes(n))));return {e,i,matched}});cards.sort((a,b)=>Number(b.matched.length>0)-Number(a.matched.length>0));const shown=cards.filter(x=>ppLiveFilter==='All games'||(ppLiveFilter==='My parlays'?x.matched.length:ppLiveFilter==='Final'?x.e.status?.type?.completed:x.e.status?.type?.state==='in'));host.innerHTML=`<div class="pp36-strip"><span>${cards.length} ${tennis?'matches':'games'}</span></div><div class="pp39-controls"><div class="pp39-filters">${['All games','My parlays','Live now','Final'].map(f=>`<button class="v29-btn" aria-pressed="${f===ppLiveFilter}" onclick="ppLiveFilter='${f}';ppLiveRender()">${f}</button>`).join('')}</div><select aria-label="Card columns" onchange="document.documentElement.style.setProperty('--pp36-cols',this.value)"><option value="3" ${document.documentElement.style.getPropertyValue('--pp36-cols')!=='5'?'selected':''}>3 columns</option><option value="5" ${document.documentElement.style.getPropertyValue('--pp36-cols')==='5'?'selected':''}>5 columns</option></select></div><div class="pp36-grid">${shown.map(({e,i,matched})=>`<button class="pp36-card ${matched.length?'pp37-tracked':''}" onclick="pp36Detail(${i})"><small class="pp36-meta">${esc(v29League)} · ${esc(e.status?.type?.shortDetail||e.status?.type?.detail||'Status unavailable')}</small>${pp36Score(e)}<footer>Box score ›</footer></button>`).join('')}</div>${shown.length?'':tennis?'<p>No tennis matches for this view.</p>'+(!cards.length?ppTennisTournaments.map(t=>'<p>'+esc(t.title)+' · '+esc(new Date(t.date).toLocaleDateString())+'</p>').join(''):''):'<p>No matching games reported.</p>'}<p class="pp36-meta">ESPN · ${esc(pp36Retrieved)} · No live odds</p>`};
+ppLiveRender=function(){const tennis=['ATP','WTA'].includes(v29League);const host=document.getElementById('v29-live-results');const legs=(state.slips||[]).filter(s=>!s.outcome||['ACTIVE','PENDING'].includes(s.outcome)).flatMap(s=>s.legs||[]);const cards=ppLiveEvents.map((e,i)=>{const c=e.competitions?.[0]?.competitors||[];const names=c.map(t=>t.team?.abbreviation?.toUpperCase());const matched=legs.filter(l=>l.sport===v29League&&(tennis?String(l.tennisMatch?.id)===String(e.id):String(l.predictionDate||'').replace(/-/g,'')===ppLiveDay&&names.length===2&&names.every(n=>n&&String(l.matchup||'').toUpperCase().split(/[^A-Z0-9]+/).includes(n))));return {e,i,matched}});cards.sort((a,b)=>Number(b.matched.length>0)-Number(a.matched.length>0));const shown=cards.filter(x=>ppLiveFilter==='My parlays'?x.matched.length:PP107.accepts(x.e,({'All games':'active','Live now':'live','Upcoming':'upcoming','Final':'final'})[ppLiveFilter]||'active'));host.innerHTML=`<div class="pp36-strip"><span>${cards.length} ${tennis?'matches':'games'}</span></div><div class="pp39-controls"><div class="pp39-filters">${['All games','My parlays','Live now','Upcoming','Final'].map(f=>`<button class="v29-btn" aria-pressed="${f===ppLiveFilter}" onclick="ppLiveFilter='${f}';ppLiveRender()">${f}</button>`).join('')}</div><select aria-label="Card columns" onchange="document.documentElement.style.setProperty('--pp36-cols',this.value)"><option value="3" ${document.documentElement.style.getPropertyValue('--pp36-cols')!=='5'?'selected':''}>3 columns</option><option value="5" ${document.documentElement.style.getPropertyValue('--pp36-cols')==='5'?'selected':''}>5 columns</option></select></div><div class="pp36-grid">${shown.map(({e,i,matched})=>`<button class="pp36-card ${matched.length?'pp37-tracked':''}" onclick="pp36Detail(${i})"><small class="pp36-meta">${esc(v29League)} · ${esc(e.status?.type?.shortDetail||e.status?.type?.detail||'Status unavailable')}</small>${pp36Score(e)}<footer>Box score ›</footer></button>`).join('')}</div>${shown.length?'':tennis?'<p>No tennis matches for this view.</p>'+(!cards.length?ppTennisTournaments.map(t=>'<p>'+esc(t.title)+' · '+esc(new Date(t.date).toLocaleDateString())+'</p>').join(''):''):'<p>No matching games reported.</p>'}<p class="pp36-meta">ESPN · ${esc(pp36Retrieved)} · No live odds</p>`};
 const pp36OldLive=v29Live;let pp93BoardJob=null;
 v29Live=function(league=v29League){if(pp93BoardJob?.league===league)return pp93BoardJob.promise;if(league!==v29League){ppLiveEvents=[];ppLiveDay='';document.getElementById('v29-live-results').textContent='Loading scores…';}const job={league};pp93BoardJob=job;job.promise=pp36OldLive(league).finally(()=>{if(pp93BoardJob===job)pp93BoardJob=null});return job.promise};
 function pp92BoxScore(e,j,loading=false){
@@ -5009,7 +5055,8 @@ const pp38OldLegs=pp37Legs;pp37Legs=function(e,legs){return legs.map(l=>{if(l.ty
 const d=document.getElementById('pp40-search-dialog'),q=document.getElementById('pp40-command'),r=document.getElementById('pp40-results');const pages=[['Home',()=>switchTab('home')],['Scan parlay',()=>openScannerModal()],['Player props',()=>ppOpenPlays('props')],['Game lines',()=>ppOpenPlays('games')],['Live updates',()=>switchTab('live')],['Injury & News',()=>switchTab('news')],['Tracker',()=>switchTab('tracker')],['Bankroll',()=>switchTab('bankroll')],['Watchlist',()=>pp38Open('watch')],['Compare players',()=>pp38Open('compare')],['Accuracy Lab',()=>pp38Open('accuracy')]];function render(){r.replaceChildren();const term=q.value.trim().toLowerCase(),items=pages.filter(x=>x[0].toLowerCase().includes(term));if(term){for(const p of pp38Players().filter(p=>(p.name+' '+p.team).toLowerCase().includes(term)).slice(0,40))items.push([p.name+' · '+(p.team||''),()=>openPlayerPopup(p.id)])}for(const [name,fn] of items){const b=document.createElement('button');b.textContent=name;b.onclick=()=>{d.close();fn()};r.append(b)}if(!items.length)r.textContent='No matching pages or loaded players.'}function open(){if(!d.open)d.showModal();q.value='';render();q.focus()}q.oninput=render;q.onkeydown=e=>{if(e.key==='Enter'){e.preventDefault();r.querySelector('button')?.click()}};document.addEventListener('keydown',e=>{if((e.ctrlKey||e.metaKey)&&e.key.toLowerCase()==='k'){e.preventDefault();e.stopImmediatePropagation();open()}},true);const b=document.createElement('button');b.textContent='Search · Ctrl/⌘ K';b.onclick=open;side.insertBefore(b,side.children[2]);const mobile=document.querySelector('#pp38-tools button');if(mobile)mobile.onclick=open;})();
 </script><style>
 .pp41-fields{display:grid;grid-template-columns:repeat(auto-fit,minmax(140px,1fr));gap:10px}.pp41-fields label{display:flex;flex-direction:column;gap:5px;font-size:12px;color:#bbb;min-width:0}.pp41-fields select{width:100%;min-width:0;background:#202020;color:#ededed;border:1px solid #444;border-radius:9px;padding:10px;min-height:42px}.pp41-bar{display:flex;justify-content:space-between;align-items:center;gap:8px;flex-wrap:wrap}.pp41-bar .pp31-strip:last-child[aria-label="Cards per row"]{margin-left:auto}.pp41-bar [aria-label="Cards per row"]:before{content:'Cards per row';align-self:center;font-size:11px;color:#bbb}#pp-bottom{display:flex!important;z-index:60}#pp-bottom .pp-scan{background:#ededed!important;color:#151515!important}#pp-bottom button[aria-pressed=true],#pp38-side button[aria-current=true]{color:#151515!important;background:#ededed!important}body{padding-bottom:calc(86px + env(safe-area-inset-bottom))!important}body.pp41-data header div:has(>button.sport-switch-btn),body.pp41-live header div:has(>button.sport-switch-btn){display:none!important}@media(min-width:1100px){#pp38-side{bottom:76px}#pp-bottom{left:220px}body.pp40-collapsed #pp-bottom{left:64px}}@media(max-width:480px){.pp41-fields{grid-template-columns:repeat(2,minmax(0,1fr))}#pp-bottom{gap:3px;padding-inline:5px}#pp-bottom button{min-width:0;font-size:10px}}
-</style><script>const pp41Switch=switchTab;function pp41Sync(){document.body.classList.toggle('pp41-data',state.activeTab==='data');document.body.classList.toggle('pp41-live',state.activeTab==='live')}switchTab=function(t){pp41Switch(t);pp41Sync()};window.switchTab=switchTab;pp41Sync();document.addEventListener('DOMContentLoaded',pp41Sync);</script><style>#pp43-tennis[hidden]{display:none!important}</style><script src="/pp58-data.js"></script><script src="/pp62-rating.js"></script><script src="/pp43-ui.js"></script><script src="/pp54-tennis.js"></script><script src="/pp54-ui.js"></script><script src="/pp56-settlement.js"></script><script src="/pp59-edit.js"></script><style>#pp62-extra[hidden]{display:none!important}</style><script src="/pp62-extra.js"></script><script src="/pp74-table-tennis.js"></script><script src="/pp97-tt.js"></script><script src="/pp98-tt.js"></script><script src="/pp62-extra-rating.js"></script><script src="/pp64-calibration.js"></script><script src="/pp63-models.js"></script><script src="/pp63-history.js"></script><script src="/pp62-extra-scanner.js"></script><script src="/pp62-extra-ui.js"></script><script src="/pp65-validation.js"></script><script src="/pp66-audit.js"></script><script src="/pp71-accuracy.js"></script><script src="/pp71-cloud.js"></script><script src="/pp66-live.js"></script><script src="/pp81-ui.js"></script><script src="/pp90-ui.js"></script><script src="/pp96-live.js"></script><style id="pp92-live-cleanup">
+</style><script>const pp41Switch=switchTab;function pp41Sync(){document.body.classList.toggle('pp41-data',state.activeTab==='data');document.body.classList.toggle('pp41-live',state.activeTab==='live')}switchTab=function(t){pp41Switch(t);pp41Sync()};window.switchTab=switchTab;pp41Sync();document.addEventListener('DOMContentLoaded',pp41Sync);</script><style>#pp43-tennis[hidden]{display:none!important}</style><script src="/pp107-status.js"></script><script src="/pp58-data.js"></script><script src="/pp62-rating.js"></script><script src="/pp43-ui.js"></script><script src="/pp54-tennis.js"></script><script src="/pp54-ui.js"></script><script src="/pp56-settlement.js"></script><script src="/pp59-edit.js"></script><style>#pp62-extra[hidden]{display:none!important}</style><script src="/pp62-extra.js"></script><script src="/pp74-table-tennis.js"></script><script src="/pp97-tt.js"></script><script src="/pp98-tt.js"></script><script src="/pp62-extra-rating.js"></script><script src="/pp64-calibration.js"></script><script src="/pp63-models.js"></script><script src="/pp63-history.js"></script><script src="/pp62-extra-scanner.js"></script><script src="/pp62-extra-ui.js"></script><script src="/pp65-validation.js"></script><script src="/pp66-audit.js"></script><script src="/pp71-accuracy.js"></script><script src="/pp71-cloud.js"></script><script src="/pp66-live.js"></script><script src="/pp81-ui.js"></script><script src="/pp90-ui.js"></script><script src="/pp96-live.js"></script><style id="pp92-live-cleanup">
 #v29-live-results .pp36-card{aspect-ratio:auto;min-height:128px;height:auto;gap:8px} #v29-live-results .pp36-card footer{margin-top:8px} #pp36-detail .pp36-score{display:flex;align-items:center;gap:10px;padding:6px 0} #pp36-detail .pp36-score img{width:28px;height:28px;object-fit:contain} #pp36-detail .pp36-score strong{margin-left:auto} #pp36-detail .pp92-scoreboard{padding:12px;margin:12px 0;background:#151515;border:1px solid #383838;border-radius:12px} #pp36-detail .pp92-team{margin-top:20px} #pp36-detail .pp92-team h3{font-size:16px;font-weight:700;margin-bottom:8px} #pp36-detail .pp92-team h4{font-size:13px;color:#bbb;margin:12px 0 6px} #pp36-detail .pp92-table{max-width:100%;overflow-x:auto;border:1px solid #383838;border-radius:8px} #pp36-detail .pp92-table th:first-child{position:sticky;left:0;background:#202020;z-index:1} #pp36-detail .pp92-table td,#pp36-detail .pp92-table th:not(:first-child){text-align:right;font-variant-numeric:tabular-nums} #pp36-detail .pp92-table small{color:#aaa} @media(max-width:640px){#pp36-detail{padding:12px} #v29-live-results .pp36-card{min-height:112px}}
-</style><style>.pp97-grid{display:grid;grid-template-columns:repeat(auto-fit,minmax(min(100%,320px),1fr));gap:12px}.pp97-card{padding:14px;min-width:0}.pp97-sides{display:grid;grid-template-columns:1fr 1fr;gap:12px;text-align:center;margin:12px 0}.pp97-sides strong{overflow-wrap:anywhere}.pp97-card details small{display:block}.pp97-card details p{margin:8px 0}.pp97-card summary{cursor:pointer;color:#55dfa5}.pp98-prob{height:8px;border-radius:8px;background:#64748b;overflow:hidden;margin:8px 0}.pp98-prob>div{height:100%;background:#39d99a}.pp97-card h2{font-size:1.6rem;font-weight:700}.pp97-card details{margin-top:12px}.pp97-grid{align-items:start}.pp97-card small{display:block;line-height:1.5}.pp102-compare{width:100%}.pp102-dialog{color:#eee;background:#171b20;border:1px solid #69717a;border-radius:16px;width:min(720px,94vw);max-height:85dvh;overflow:auto;padding:20px;margin:auto}.pp102-dialog::backdrop{background:#000b}.pp102-dialog table{width:100%;table-layout:fixed;border-collapse:collapse;margin:12px 0}.pp102-dialog th,.pp102-dialog td{padding:9px 4px;border-bottom:1px solid #444;text-align:center;overflow-wrap:anywhere;font-size:13px}.pp102-dialog h2,.pp102-dialog h3{margin:12px 0}.pp102-edge{color:#55dfa5;font-weight:bold} .pp104-track{height:5px;background:#414952;border-radius:4px;overflow:hidden;margin-top:5px}.pp104-track>div{height:100%;background:#87929d}.pp104-track>div.pp104-leading{background:#55dfa5}.pp97-card{cursor:pointer}</style></body>
+</style><style>.pp97-grid{display:grid;grid-template-columns:repeat(auto-fit,minmax(min(100%,320px),1fr));gap:12px}.pp97-card{padding:14px;min-width:0}.pp97-sides{display:grid;grid-template-columns:1fr 1fr;gap:12px;text-align:center;margin:12px 0}.pp97-sides strong{overflow-wrap:anywhere}.pp97-card details small{display:block}.pp97-card details p{margin:8px 0}.pp97-card summary{cursor:pointer;color:#55dfa5}.pp98-prob{height:8px;border-radius:8px;background:#64748b;overflow:hidden;margin:8px 0}.pp98-prob>div{height:100%;background:#39d99a}.pp97-card h2{font-size:1.6rem;font-weight:700}.pp97-card details{margin-top:12px}.pp97-grid{align-items:start}.pp97-card small{display:block;line-height:1.5}.pp102-compare{width:100%}.pp102-dialog{color:#eee;background:#171b20;border:1px solid #69717a;border-radius:16px;width:min(720px,94vw);max-height:85dvh;overflow:auto;padding:20px;margin:auto}.pp102-dialog::backdrop{background:#000b}.pp102-dialog table{width:100%;table-layout:fixed;border-collapse:collapse;margin:12px 0}.pp102-dialog th,.pp102-dialog td{padding:9px 4px;border-bottom:1px solid #444;text-align:center;overflow-wrap:anywhere;font-size:13px}.pp102-dialog h2,.pp102-dialog h3{margin:12px 0}.pp102-edge{color:#55dfa5;font-weight:bold} .pp104-track{height:5px;background:#414952;border-radius:4px;overflow:hidden;margin-top:5px}.pp104-track>div{height:100%;background:#87929d}.pp104-track>div.pp104-leading{background:#55dfa5}.pp97-card{cursor:pointer}</style><script>function pp107Home(){const host=document.getElementById('pp107-home');if(!host||state.activeTab!=='home')return;host.replaceChildren(PP107.control(v=>{PP107.set(v);pp107Home()}));const games=[...['NBA','NFL','NHL'].flatMap(sp=>liveData[sp]?.games||[]),...(liveData.ncaamGames||[]),...(liveData.ncaafGames||[])].filter(g=>PP107.accepts(g,PP107.get()));for(const g of games.slice(0,12)){const p=document.createElement('p');p.textContent=[g.sport,g.matchup,PP107.status(g)==='live'?'Live':g.tip].filter(Boolean).join(' · ');host.append(p)}if(!games.length)host.append(document.createTextNode('No verified games for this filter.'))}const pp107RenderAll=renderAll;renderAll=function(){pp107RenderAll();pp107Home()};const pp107Switch=switchTab;switchTab=function(t){pp107Switch(t);pp107Home()};</script><style>#pp107-home label{display:flex;gap:8px;align-items:center;margin-bottom:8px}#pp107-home select{background:#202020;color:#eee;border:1px solid #aaa;border-radius:8px;padding:8px}</style></body>
 </html>
+<style>.pp106-header{position:sticky;top:-20px;background:#171b20;z-index:2;padding:10px 0;border-bottom:1px solid #555}.pp106-header nav,.pp106-tools,.pp106-form{display:flex;gap:8px;flex-wrap:wrap}.pp106-tools input{background:#20262c;color:inherit;border:1px solid #777;border-radius:8px;padding:8px;flex:1;min-width:150px}.pp106-form span{padding:6px;border-radius:4px}.pp106-win{background:#164e36;color:#66e6a3}.pp106-loss{background:#51282d;color:#ff9999}.pp106-score{width:100%;font-size:12px;text-align:center;table-layout:auto}.pp106-score th,.pp106-score td{padding:4px}.pp102-dialog{width:min(900px,96vw);border-color:#ddd}.pp102-dialog [hidden],.pp97-card[hidden]{display:none!important}.pp97-grid{align-items:start}@media(max-width:600px){.pp102-dialog{width:98vw;max-height:94dvh;padding:12px}.pp106-header{top:-12px}}</style>

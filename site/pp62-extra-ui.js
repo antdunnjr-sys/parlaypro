@@ -21,7 +21,7 @@
 
     function showMatches(matches) {
       const list = element('ul');
-      for (const match of matches) {
+      for (const match of matches.filter(m=>PP107.accepts(m,PP107.get()))) {
         const when = new Date(match.date).toLocaleString('en-US', {
           timeZone: 'America/New_York', month: 'short', day: 'numeric',
           hour: 'numeric', minute: '2-digit', timeZoneName: 'short'
@@ -48,7 +48,7 @@
           scores.source, scores.stale && 'Last available update', scores.partial && 'Partial feed'
         ].filter(Boolean).join(' · ') : cachedSchedule.length ? 'Upcoming matches from the odds feed.' :
           scores.status === 'ok' ? 'No matches listed today.' : 'The score feed is temporarily unavailable.';
-        if(scores.matches.length) PP97TT.cards(schedule,scores.matches,data?.rows??[],scores.stale,history,scores); else showMatches(cachedSchedule);
+        if(scores.matches.length) PP97TT.cards(schedule,scores.matches,data?.rows??[],scores.stale,history,scores); else showMatches(cachedSchedule.filter(m=>PP107.accepts(m,PP107.get())));
         return;
       }
       const result = await PP58.shared('extra-schedule:' + league + ':' + competition,
@@ -150,7 +150,7 @@
     load(group).then(data => {
       window.pp62ExtraBoard(group, data);
       if (ticket !== sequence) return;
-      const rows = data.rows.filter(q => q.game === (mode === 'games') && (!soccerKeys || soccerKeys.has(q.key)));
+      const rows = data.rows.filter(q => PP107.accepts(q,PP107.get()) && q.game === (mode === 'games') && (!soccerKeys || soccerKeys.has(q.key)));
       if(group==='Table Tennis'){const next=element('section');next.append(element('h2',title));if(data.incomplete)next.append(element('p','Some odds sources could not be checked.'));return showSchedule(next,group,league,competition,ticket,data).then(()=>{if(ticket===sequence&&state.activeTab==='data'&&pp31League==='Table Tennis'){if(!preserve||next.querySelector('.pp97-grid'))panel.replaceChildren(...next.childNodes);}});}
       panel.replaceChildren(element('h2', title));
       if (data.incomplete) panel.append(element('p', 'Some odds sources could not be checked.'));
@@ -159,7 +159,7 @@
       } else if (rows.length) {
         showMarkets(panel, rows, group);
       } else {
-        panel.append(element('p', mode === 'games' ? 'No verified odds for this selection.' :
+        panel.append(element('p', mode === 'games' ? 'No verified cached odds for this status. Live scores are shown separately.' :
           'No verified player props for this selection.'));
         showSchedule(panel, group, league, competition, ticket, data);
       }

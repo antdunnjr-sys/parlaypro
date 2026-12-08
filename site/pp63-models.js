@@ -21,12 +21,13 @@ function raw(q,h,now=Date.now()){
  return {hitProb:Math.round(p*1000)/10,pushProb:q.threeWay===true&&q.market==='h2h'?0:push,rating:p>=.85?'ELITE':p>=.8?'EXCELLENT':p>=.7?'VERY GOOD':p>=.6?'GOOD':p>=.52?'RISKY':'BAD',projection:mean,confidence:n<12?'Limited sample support':'Historical sample support',detail:model+' · experimental · '+a.length+' results',model};
 }
 const cache=new WeakMap();
-function rate(q,h,now=Date.now()){
+function legacyRate(q,h,now=Date.now()){
  const v=raw(q,h,now);if(v.hitProb==null||!root.PP64Calibration)return v;
  let map=cache.get(h);if(!map){map=new Map();cache.set(h,map)}
  const k=JSON.stringify([q.key,q.event,q.market,q.subject,q.side,q.line,Math.floor(now/300000)]);
  if(!map.has(k)){if(map.size>=32)map.clear();map.set(k,root.PP64Calibration.replay(q,h,raw,now))}
  const audit=map.get(k);return {...v,calibration:audit,detail:v.detail+(audit?.accepted?' · historical threshold calibration candidate (not promoted)':' · calibration not validated')};
 }
+function rate(q,h,now=Date.now()){return root.PP110?root.PP110.rateExtra(q,h,legacyRate,now):legacyRate(q,h,now)}
 root.PP63Models={rate,raw,norm};if(typeof module!=='undefined')module.exports=root.PP63Models;
 })(typeof window==='undefined'?globalThis:window);

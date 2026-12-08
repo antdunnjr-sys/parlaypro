@@ -17,12 +17,12 @@
   }
   async function load(panel,tour,mode) {
     stop();
-    current = tour+':'+mode;
+    current = tour+':'+mode+':'+PP107.get();
     abort = new AbortController();
     const {signal} = abort;
     pp31FeedStatus(panel,tour+' Tennis','Loading upcoming matches…');
     try {
-      const {matches,tournaments,partial} = await PP58.upcoming(tour);
+      const filter=PP107.get();const {matches:upcoming,tournaments,partial}=filter==='live'?{matches:[],tournaments:[],partial:false}:await PP58.upcoming(tour);const live=filter==='upcoming'?[]:await PP58.publicSchedule(tour).then(x=>x.matches.filter(m=>PP107.status(m)==='live')).catch(()=>[]);const matches=[...live,...upcoming.filter(m=>PP107.accepts(m,filter))];
       if(signal.aborted)return;
       panel.replaceChildren(el('h2',tour+' Tennis'));
       if(!matches.length){
@@ -44,7 +44,7 @@
         const m=matches.find(x=>x.tour+':'+x.id===select.value);
         const request=++revision;
         const active=()=>!signal.aborted&&revision===request;
-        result.replaceChildren(el('p','Checking cached sportsbook lines…'));
+        if(PP107.status(m)==='live'){result.replaceChildren(el('p','Live match · pregame markets closed'));pp31Scores(result,tour);return;}result.replaceChildren(el('p','Checking cached sportsbook lines…'));
         try{
           const board=await PP58.quoteBoard(m);
           const quotes=board.quotes.filter(q=>PP58.marketMode(q)===mode);
@@ -101,7 +101,7 @@
     panel.hidden=!tennis;
     if(!tennis){stop();return false}
     const mode=state.ppPlayMode==='games'?'games':'props';
-    if(current!==tour+':'+mode)load(panel,tour,mode);
+    if(current!==tour+':'+mode+':'+PP107.get())load(panel,tour,mode);
     return true;
   });
   switchTab=function(page){

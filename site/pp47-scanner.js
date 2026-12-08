@@ -71,5 +71,5 @@ function extractWithGames(text,roster){
 function partial(s){const m=String(s||'').match(/\b(?:[1-4][QHP]|Q[1-4]|H[12]|P[123]|(?:first|second|third|fourth|[1-9](?:st|nd|rd|th))\s+(?:quarter|half|period|inning|set)|(?:quarter|half|period|inning|set)\s+[1-9]|first five|F5|NRFI|YRFI|first set)\b/i);return m?m[0].toUpperCase():null}
 function duplicates(rows){let seen=new Set();return rows.some(r=>{let k=String(r.playerName).trim().toLowerCase()+'|'+String(r.betMade).trim().toLowerCase().replace(/[−–]/g,'-').replace(/\s+/g,' ');if(seen.has(k))return true;seen.add(k);return false})}
 function conflict(legs){return legs.some((a,i)=>legs.slice(i+1).some(b=>a.playerId&&a.playerId===b.playerId&&a.matchup&&a.matchup===b.matchup&&a.market===b.market&&a.period===b.period&&a.period==='FULL'&&((a.side==='OVER'&&b.side==='UNDER'&&Number(a.line)>=Number(b.line))||(b.side==='OVER'&&a.side==='UNDER'&&Number(b.line)>=Number(a.line)))))}
-root.PP47={extract,extractWithGames,matchupMatches,partial,duplicates,conflict};if(typeof module!=='undefined')module.exports=root.PP47;
+root.PP47={extract,extractWithGames,gameTime,matchupMatches,partial,duplicates,conflict};if(typeof module!=='undefined')module.exports=root.PP47;
 })(typeof window==='undefined'?globalThis:window);

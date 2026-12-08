@@ -8,6 +8,8 @@
   let pending = null;
   let last = 0;
   window.pp62ExtraBoard = (group, data) => boards.set(group, data);
+  // Only expose names already present in the existing in-memory board cache.
+  window.pp111ExtraRoster = () => [...boards.values()].flatMap(b=>(b?.rows||[]).flatMap(q=>[q.subject,q.match]));
   window.pp62ScannerDiagnostic = row => diagnostics.get(row);
 
   function repaint(row) {
@@ -36,7 +38,7 @@
     if (!row.playerName?.trim() || !row.betMade?.trim()) return null;
     if (PP47.partial(row.betMade)) return incomplete(row, 'This period or inning is unavailable for matching.');
     const existing = row.verifiedEvent ? null : old(row);
-    if (Number.isFinite(existing?.hitProb) && existing.rating !== 'UNRATED') return existing;
+    if (existing?.kind==='PLAYER'||Number.isFinite(existing?.hitProb) && existing.rating !== 'UNRATED') return existing;
 
     load();
     let group;

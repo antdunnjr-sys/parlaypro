@@ -76,7 +76,7 @@ async function scoreboards(league,competition,fetcher=fetch,now=new Date()){
   return data.events.flatMap(event=>{
    const teams=event.competitions?.[0]?.competitors?.map(team=>team.team?.displayName);
    if(teams?.length!==2||!teams.every(Boolean)||!Number.isFinite(Date.parse(event.date)))return [];
-   return [{name,match:teams.join(' vs '),date:event.date,status:event.status?.type?.shortDetail}];
+   return [{name,match:teams.join(' vs '),date:event.date,state:event.status?.type?.state,completed:event.status?.type?.completed,status:event.status?.type?.shortDetail}];
   });
  }));
  return {matches:results.flatMap(result=>result.status==='fulfilled'?result.value:[]).sort((a,b)=>Date.parse(a.date)-Date.parse(b.date)),
