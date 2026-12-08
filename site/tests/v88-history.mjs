@@ -1,0 +1,10 @@
+import assert from 'node:assert/strict';
+import {createHistory} from '../history-cache.mjs';
+import {readFileSync} from 'node:fs';
+import vm from 'node:vm';
+const path='/football/nfl/athletes/123/gamelog';const payload={seasonTypes:[{categories:[{events:[{eventId:'1'}]}]}]};let calls=0;
+const h=createHistory({env:{},fetcher:async()=>++calls===1?new Response(null,{status:503}):Response.json(payload)});
+assert.equal((await h(path)).status,200);assert.equal(calls,2);
+let bad=0;const f=createHistory({env:{},fetcher:async()=>{bad++;return new Response(null,{status:404});}});await f(path);await f(path);assert.equal(bad,1);
+const html=readFileSync(new URL('../index.html',import.meta.url),'utf8');const code=html.slice(html.indexOf('    const ppHistoryMemo'),html.indexOf('    async function fetchJsonWithTimeout'));let active=0,peak=0,n=0;
+const ctx=vm.createContext({AbortSignal,fetch:async()=>{n++;active++;peak=Math.max(peak,active);await new Promise(r=>setTimeout(r,5));active--;return Response.json(payload);}});vm.runInContext(code,ctx);await Promise.all(Array.from({length:100},(_,i)=>ctx.ppSharedHistory(path+i%10)));assert.equal(n,10);assert.equal(peak,4);await ctx.ppSharedHistory(path+0);assert.equal(n,10);console.log('V88 retry, negative cache, browser coalescing (100 to 10), concurrency 4 passed');

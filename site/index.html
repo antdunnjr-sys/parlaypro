@@ -1262,7 +1262,35 @@ let ppSearchTimer;function ppSearchRender(){clearTimeout(ppSearchTimer);ppSearch
       if (sport === 'NFL') return diffDays > 0 && diffDays <= 4;
       return diffDays === 1;
     }
+    const ppHistoryMemo = new Map(), ppHistoryPending = new Map(), ppHistoryQueue = [];
+    let ppHistoryActive = 0;
+    function ppHistoryDrain(){
+      while(ppHistoryActive < 4 && ppHistoryQueue.length){
+        const job=ppHistoryQueue.shift(); ppHistoryActive++;
+        job().finally(()=>{ppHistoryActive--;ppHistoryDrain();});
+      }
+    }
+    function ppSharedHistory(path, signal){
+      if(signal?.aborted)return Promise.reject(new Error('Aborted'));
+      const old=ppHistoryMemo.get(path);
+      if(old && old.until>Date.now())return old.data?Promise.resolve(old.data):Promise.reject(new Error('History temporarily unavailable'));
+      if(ppHistoryPending.has(path))return ppHistoryPending.get(path);
+      if(ppHistoryQueue.length>=512)return Promise.reject(new Error('History queue full'));
+      const task=new Promise((resolve,reject)=>ppHistoryQueue.push(async()=>{
+        try{
+          const r=await fetch('/api/player-history?path='+encodeURIComponent(path),{signal:AbortSignal.timeout(25000)});
+          if(!r.ok || r.headers.get('X-PP-Cache')==='stale')throw new Error('History unavailable');
+          const data=await r.json();
+          if(ppHistoryMemo.size>=96)ppHistoryMemo.delete(ppHistoryMemo.keys().next().value);
+          ppHistoryMemo.set(path,{data,until:Date.now()+300000});resolve(data);
+        }catch(e){if(ppHistoryMemo.size>=96)ppHistoryMemo.delete(ppHistoryMemo.keys().next().value);ppHistoryMemo.set(path,{data:null,until:Date.now()+30000});reject(e);}
+        finally{ppHistoryPending.delete(path);}
+      }));
+      ppHistoryPending.set(path,task);ppHistoryDrain();return task;
+    }
     async function fetchJsonWithTimeout(url, ms = 8500, bustCache = false, parentSignal = null) {
+      const sharedPath = url.match(/^https:\/\/site\.web\.api\.espn\.com\/apis\/common\/v3\/sports(\/(?:basketball\/nba|football\/nfl|hockey\/nhl)\/athletes\/\d+\/gamelog)$/)?.[1];
+      if(sharedPath && location.protocol.startsWith('http'))return ppSharedHistory(sharedPath,parentSignal);
       const ctrl = new AbortController();
       const onParentAbort = () => ctrl.abort();
       if (parentSignal) {
@@ -1675,7 +1703,7 @@ let ppSearchTimer;function ppSearchRender(){clearTimeout(ppSearchTimer);ppSearch
         });
       });
 
-      const logsRes = await runPool(candidates, 8, (c) => fetchJsonWithTimeout(`${cfg.log}/${c.ath.id}/gamelog`, 8500, bustCache, signal));
+      const logsRes = await runPool(candidates, 4, (c) => fetchJsonWithTimeout(`${cfg.log}/${c.ath.id}/gamelog`, 8500, bustCache, signal));
       const players = [];
       logsRes.forEach((j, idx) => {
         if (!j) return;
