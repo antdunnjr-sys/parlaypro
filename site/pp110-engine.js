@@ -27,6 +27,15 @@ function dataSupport(player,stat,period='FULL',game=null,now=Date.now()){
  const reason=age>maxAge?'Recent history unavailable':coverage<.8?'Incomplete stat coverage':'Historical sample support only';
  return {level,n,ess,ageDays:round(age),coverage,reason,label:level+' · '+n+' games · effective '+round(ess)+(age>maxAge?' · older history':coverage<.8?' · incomplete stats':'')};
 }
+function historicalProjection(player,stat,game,now=Date.now()){
+ const p=profiles[player.sport];if(!p||!supported(player.sport,stat))return null;
+ const logs=history(player,stat,game,now),yard=stat.includes('YDS')||stat==='RUSH_REC';
+ if(logs.length<p.min||logs.some(g=>!Number.isInteger(g[stat])||!yard&&g[stat]<0))return null;
+ const w=historyWeights(logs,player,p),total=w.reduce((a,b)=>a+b,0),ess=total*total/w.reduce((a,b)=>a+b*b,0);if(ess<5)return null;
+ const usage=logs.filter(g=>finite(g.USAGE)&&+g.USAGE>0).map(g=>+g.USAGE),work=mean(usage),recent=mean(usage.slice(0,5));
+ const role=!['DD','TD3','ANY_TD'].includes(stat)&&work&&usage.length>=5?Math.max(.85,Math.min(1.15,1+(recent/work-1)*5/13)):1;
+ return round(logs.reduce((a,g,i)=>a+g[stat]*w[i],0)/total*role);
+}
 function distribution(player,stat,line,side,period,status,game,now=Date.now()){
  const p=profiles[player.sport];const requested=['OVER','UNDER'].includes(side)?side:null;const logs=history(player,stat,game,now);const n=logs.length;let selected=requested||'OVER';
  const empty=(reason)=>({n,ess:0,mu:null,sd:null,over:null,under:null,push:null,side:selected,hit:null,rating:'UNRATED',stress:[],work:null,confidence:'Insufficient Data',reason,model:'V110-'+(player.sport||'UNKNOWN')});
@@ -47,5 +56,5 @@ function distribution(player,stat,line,side,period,status,game,now=Date.now()){
 function normalize(v,model){const hit=Number.isFinite(v?.hitProb)&&v.hitProb>=0&&v.hitProb<=100?round(v.hitProb):null;return {...v,hitProb:hit,rating:grade(hit),modelVersion:model,validationStatus:'UNVALIDATED',detail:v?.detail||'Insufficient Data'};}
 function rateExtra(q,h,legacy,now=Date.now()) {const game=['h2h','spreads','totals'].includes(q?.market);const allowed=game||extra[q?.key]?.includes(q?.market);if(!allowed)return normalize({hitProb:null,detail:'Unsupported market: independent market-specific history unavailable'},'V110-EXTRA');if(!game&&(!h?.samples||new Set(h.samples.filter(s=>s.id&&finite(s.value)&&cutoff(s,now)).map(s=>s.id)).size<8))return normalize({hitProb:null,detail:'Insufficient Data: fewer than 8 independent results'},'V110-'+q.key);const clean=h?{...h,samples:(h.samples||[]).filter(s=>cutoff(s,now)&&String(s.id)!==String(q.event))}:h;return normalize(legacy(q,clean,now),'V110-'+q.key);}
 function audit(rows){const counts={total:rows.length,rated:0,insufficient:0,unsupported:0,unmatched:0,excluded:0};for(const x of rows){const k=x.status;counts[Object.hasOwn(counts,k)&&k!=='total'?k:'excluded']++;}return counts;}
-const api={profiles,extra,grade,history,dataSupport,supported,quoteValid,distribution,normalize,rateExtra,audit};root.PP110=api;if(typeof module!=='undefined')module.exports=api;
+const api={profiles,extra,grade,history,dataSupport,historicalProjection,supported,quoteValid,distribution,normalize,rateExtra,audit};root.PP110=api;if(typeof module!=='undefined')module.exports=api;
 })(typeof window==='undefined'?globalThis:window);
