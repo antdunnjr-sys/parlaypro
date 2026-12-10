@@ -8,6 +8,8 @@ import {createAssists} from './nba-assists-shadow.mjs';
 const assistsEngine=createAssists();
 import {createPointsRatings} from './nba-points-rating.mjs';
 const pointsEngine=createPointsRatings();
+import {createWinnerRelease} from './nba-winner-release.mjs';
+const winnerRelease=createWinnerRelease();
 void pointsEngine.load();
 void assistsEngine.load();
 import { createHistory } from './history-cache.mjs';
@@ -42,13 +44,18 @@ async function serve(req, res) {
   if (!['GET', 'HEAD'].includes(req.method)) {
     return json(res, 405, { error: 'Method not allowed' }, { Allow: 'GET, HEAD' });
   }
-  if (url.pathname === '/healthz') return json(res, 200, { status: 'ok', version: 112, rssMiB: Math.round(process.memoryUsage().rss/1048576), live: liveCache.metrics(), nbaPointsHistory: pointsCapture.metrics(), nbaWinnerInputs: teamCapture.metrics(), nbaAssists: assistsEngine.metrics(), nbaPointsRatings: pointsEngine.metrics() });
+  if (url.pathname === '/healthz') return json(res, 200, { status: 'ok', version: 112, rssMiB: Math.round(process.memoryUsage().rss/1048576), live: liveCache.metrics(), nbaPointsHistory: pointsCapture.metrics(), nbaWinnerInputs: teamCapture.metrics(), nbaAssists: assistsEngine.metrics(), nbaPointsRatings: pointsEngine.metrics(), nbaWinnerRatings: winnerRelease.metrics() });
   if (url.pathname === '/api/live-news') { const result=await liveCache('news',url.searchParams.get('path')||'', ''); return json(res,result.status,result.data,{'Cache-Control':'no-store'}); }
 
   if (url.pathname === '/api/live-scoreboard' || url.pathname === '/api/live-summary') {
     const kind = url.pathname.endsWith('scoreboard') ? 'scoreboard' : 'summary';
-    const result = await liveCache(kind, url.searchParams.get('path') || '', url.searchParams.get(kind === 'scoreboard' ? 'day' : 'event') || '');
-    return json(res, result.status, result.data, {'Cache-Control':'no-store'});
+    const feedPath=url.searchParams.get('path')||'', feedId=url.searchParams.get(kind==='scoreboard'?'day':'event')||'';
+    const result=await liveCache(kind,feedPath,feedId);
+    let data=result.data;
+    if(kind==='scoreboard'&&feedPath==='basketball/nba'&&result.status===200){
+      try{data=await winnerRelease.scoreboard(data,feedId);}catch{/* existing scoreboards stay available */}
+    }
+    return json(res,result.status,data,{'Cache-Control':'no-store'});
   }
   if (url.pathname === '/api/player-history') {
     const key=url.searchParams.get('path') || '';

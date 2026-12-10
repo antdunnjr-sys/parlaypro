@@ -1651,6 +1651,7 @@ let ppSearchTimer;function ppSearchRender(){clearTimeout(ppSearchTimer);ppSearch
           id: ev.id, sport, away: A, home: H, startsAt: ev.date, status: ev.status?.type?.state, completed: ev.status?.type?.completed===true, statusName: ev.status?.type?.name,
           awayName: away.team.displayName || A, homeName: home.team.displayName || H,
           awayRecord: aRec, homeRecord: hRec,
+          ...(sport==='NBA'&&ev.ppV150?{ppV150:ev.ppV150}:{}),
           marketSpread: oddsObj.spread ?? null,
           marketTotal: oddsObj.overUnder ?? null,
           matchup: `${A} @ ${H}`, tip,
@@ -2090,14 +2091,19 @@ let ppSearchTimer;function ppSearchRender(){clearTimeout(ppSearchTimer);ppSearch
 
       const teamMargin = sideKey === 'HOME' ? projHomeMargin : -projHomeMargin;
       const outcome=gameOutcomeProbability(sport,projHomeMargin,projTotal,marginSd,totalSd,marketType,sideKey,line,totalSide);
-      const rawSimProb=outcome.win,pushProb=outcome.push;
-      const summary=`Unvalidated deterministic distribution • ${marketType==='TOTAL'?'Proj Total '+projTotal:'Proj Margin '+fmtSign(teamMargin)} • ${siteNote}`;
+      const f=game.ppV150,now=Date.now();
+      const active=sport==='NBA'&&marketType==='MONEYLINE'&&['HOME','AWAY'].includes(sideKey)&&game.status==='pre'&&
+        f?.model==='V150'&&f.id===String(game.id)&&f.home===game.home&&f.away===game.away&&f.tip===Date.parse(game.startsAt)&&
+        Number.isFinite(f.homeProbability)&&f.homeProbability>=0&&f.homeProbability<=1&&Math.max(f.homeProbability,1-f.homeProbability)>=.8&&
+        Number.isFinite(f.evaluatedAt)&&Number.isFinite(f.validUntil)&&f.evaluatedAt<=now&&now<Math.min(f.tip,f.validUntil);
+      const rawSimProb=active?100*(sideKey==='HOME'?f.homeProbability:1-f.homeProbability):outcome.win,pushProb=active?0:outcome.push;
+      const summary=active?'V150 outright winner • pregame archive inputs • retrospective research model':`Unvalidated deterministic distribution • ${marketType==='TOTAL'?'Proj Total '+projTotal:'Proj Margin '+fmtSign(teamMargin)} • ${siteNote}`;
       const hitProb = +rawSimProb.toFixed(1);
       const rating = papiRating(hitProb);
       return {
         sport, marketType, sideKey, line, totalSide,
         rawSimProb: +rawSimProb.toFixed(1),
-        hitProb, rating, pushProb, modelValidated:false,
+        hitProb, rating, pushProb, modelValidated:false, ...(active?{modelVersion:'V150-NBA-WINNER'}:{}),
         projMargin: +teamMargin.toFixed(1),
         projTotal, summary, factorSummary,
       };
