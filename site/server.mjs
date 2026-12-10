@@ -6,6 +6,9 @@ const teamCapture=createTeamCapture();
 const liveCache = createLiveCache({pointsCapture,teamCapture});
 import {createAssists} from './nba-assists-shadow.mjs';
 const assistsEngine=createAssists();
+import {createPointsRatings} from './nba-points-rating.mjs';
+const pointsEngine=createPointsRatings();
+void pointsEngine.load();
 void assistsEngine.load();
 import { createHistory } from './history-cache.mjs';
 const history = createHistory();
@@ -39,7 +42,7 @@ async function serve(req, res) {
   if (!['GET', 'HEAD'].includes(req.method)) {
     return json(res, 405, { error: 'Method not allowed' }, { Allow: 'GET, HEAD' });
   }
-  if (url.pathname === '/healthz') return json(res, 200, { status: 'ok', version: 112, rssMiB: Math.round(process.memoryUsage().rss/1048576), live: liveCache.metrics(), nbaPointsHistory: pointsCapture.metrics(), nbaWinnerInputs: teamCapture.metrics(), nbaAssists: assistsEngine.metrics() });
+  if (url.pathname === '/healthz') return json(res, 200, { status: 'ok', version: 112, rssMiB: Math.round(process.memoryUsage().rss/1048576), live: liveCache.metrics(), nbaPointsHistory: pointsCapture.metrics(), nbaWinnerInputs: teamCapture.metrics(), nbaAssists: assistsEngine.metrics(), nbaPointsRatings: pointsEngine.metrics() });
   if (url.pathname === '/api/live-news') { const result=await liveCache('news',url.searchParams.get('path')||'', ''); return json(res,result.status,result.data,{'Cache-Control':'no-store'}); }
 
   if (url.pathname === '/api/live-scoreboard' || url.pathname === '/api/live-summary') {
@@ -51,12 +54,16 @@ async function serve(req, res) {
     const key=url.searchParams.get('path') || '';
     const event=/^[1-9]\d{0,13}$/.test(url.searchParams.get('nbaEvent')||'')?url.searchParams.get('nbaEvent'):null;
     const result = await history(key);
-    let estimate=null;
+    let estimate=null,pts=null;
     if(event&&result.status===200&&!result.stale&&!result.source&&key.startsWith('/basketball/nba/')){
       const fixture=liveCache.nbaFixture(event);
-      if(fixture)try{estimate=await assistsEngine.inflate(result.data,key,fixture);}catch{/* V110 remains in use */}
+      if(fixture){
+        const r=await Promise.allSettled([assistsEngine.inflate(result.data,key,fixture),pointsEngine.score(key,fixture)]);
+        estimate=r[0].status==='fulfilled'?r[0].value:null;
+        pts=r[1].status==='fulfilled'?r[1].value:null;
+      }
     }
-    return json(res, result.status, estimate?{...result.data,pp185Assists:estimate}:result.data, {'Cache-Control': event?'no-store':result.status===200&&!result.stale?'public, max-age=300':'no-store', ...(result.stale?{'X-PP-Cache':'stale'}:{}), ...(result.data?.historySource?{'X-PP-History-Source':result.data.historySource,'X-PP-History-Partial':'true'}:{})});
+    return json(res, result.status, estimate||pts?{...result.data,...(estimate?{pp185Assists:estimate}:{}),...(pts?{pp146Points:pts}:{})}:result.data, {'Cache-Control': event?'no-store':result.status===200&&!result.stale?'public, max-age=300':'no-store', ...(result.stale?{'X-PP-Cache':'stale'}:{}), ...(result.data?.historySource?{'X-PP-History-Source':result.data.historySource,'X-PP-History-Partial':'true'}:{})});
   }
 
   const route = url.pathname.match(/^\/(?:api|\.netlify\/functions)\/([a-z-]+)$/);

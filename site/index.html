@@ -1747,6 +1747,7 @@ let ppSearchTimer;function ppSearchRender(){clearTimeout(ppSearchTimer);ppSearch
           historySource: j.historySource || "espn-gamelog",
           historyPartial: j.historyPartial === true,
           ...(sport==='NBA'&&j.pp185Assists?{pp185Assists:j.pp185Assists}:{}),
+          ...(sport==='NBA'&&j.pp146Points?{pp146Points:j.pp146Points}:{}),
           status: inj ? inj.status : 'ACTIVE',
           injNote: inj ? inj.note : '',
           logs,
@@ -4636,6 +4637,16 @@ function papiDistributionV109(player,stat,line,side,period,status){
       if(!Number.isFinite(hit))return q;
       return {...q,mu,sd:Math.sqrt(v),work:f.work,over,under,push:0,hit,rating:PP110.grade(hit),stress:[],model:'V185-NBA-AST',reason:'Projected minutes × assist production; retrospective research model'};
     }
+    function pp146LivePoints(q,player,stat,line,period,game,now){
+      const f=player.pp146Points;
+      if(player.sport!=='NBA'||stat!=='PTS'||period!=='FULL'||q.hit==null||!f||f.model!=='V146'||!game||
+        f.playerId!==String(player.espnId)||f.fixtureId!==String(game.id)||f.tip!==Date.parse(game.startsAt)||
+        f.team!==player.team||!Number.isFinite(f.ratedAt)||!Number.isFinite(f.validUntil)||now<f.ratedAt||now>=Math.min(f.tip,f.validUntil)||
+        !Number.isInteger(f.n)||f.n<5||!Array.isArray(f.grid)||f.grid.length!==61||line<.5||line>60.5||line%1!==.5)return q;
+      const p=f.grid[Math.floor(line)];if(!Number.isFinite(p)||p<0||p>1)return q;
+      const over=p*100,under=100-over,hit=Math.round((q.side==='OVER'?over:under)*10)/10;
+      return {...q,over,under,push:0,hit,rating:PP110.grade(hit),stress:[],model:'V146-NBA-PTS',reason:'Verified prior points, minutes, shot attempts and starts; retrospective research model'};
+    }
     function ppEvaluateUncached(player, stat, customLine = null, customSide = null, period = 'FULL') {
  const now=Date.now(), games=(liveData[player.sport]?.games||[]).filter(g=>g.matchup===player.matchup), game=games.length===1?games[0]:null;
  const clean={...player,logs:PP110.history(player,stat,game,now)};
@@ -4647,7 +4658,10 @@ function papiDistributionV109(player,stat,line,side,period,status){
  let q=PP110.distribution(clean,stat,line,chosen,period,base.effStatus,game,now);
  const verified=period==='FULL'&&PP110.quoteValid(saved,line,liveData.date,now,Date.parse(game?.startsAt),q.side);
  if(customLine==null&&!verified){q.hit=null;q.rating='UNRATED';q.reason='No verified line or side price';}
- if(verified&&customLine==null)q=pp185LiveAssist(q,player,stat,line,period,game,now);
+ if(verified&&customLine==null){
+   if(stat==='AST')q=pp185LiveAssist(q,player,stat,line,period,game,now);
+   if(stat==='PTS')q=pp146LivePoints(q,player,stat,line,period,game,now);
+ }
  const round=x=>Number.isFinite(x)?+x.toFixed(1):null;
  const recent=clean.logs.slice(0,10).map(g=>({opp:(g.isHome?'v':'@')+g.opp,val:+g[stat],res:+g[stat]===line?'PUSH':+g[stat]>line?'OVER':'UNDER',hit:q.side==='OVER'?+g[stat]>line:+g[stat]<line}));
  const hits=recent.filter(g=>g.hit).length;
