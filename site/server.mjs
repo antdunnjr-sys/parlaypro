@@ -1,5 +1,7 @@
 import { createLiveCache } from './live-cache.mjs';
-const liveCache = createLiveCache();
+import { createPointsCapture } from './nba-points-ingest.mjs';
+const pointsCapture = createPointsCapture();
+const liveCache = createLiveCache({pointsCapture});
 import { createHistory } from './history-cache.mjs';
 const history = createHistory();
 import { createServer } from 'node:http';
@@ -32,7 +34,7 @@ async function serve(req, res) {
   if (!['GET', 'HEAD'].includes(req.method)) {
     return json(res, 405, { error: 'Method not allowed' }, { Allow: 'GET, HEAD' });
   }
-  if (url.pathname === '/healthz') return json(res, 200, { status: 'ok', version: 112, rssMiB: Math.round(process.memoryUsage().rss/1048576), live: liveCache.metrics() });
+  if (url.pathname === '/healthz') return json(res, 200, { status: 'ok', version: 112, rssMiB: Math.round(process.memoryUsage().rss/1048576), live: liveCache.metrics(), nbaPointsHistory: pointsCapture.metrics() });
   if (url.pathname === '/api/live-news') { const result=await liveCache('news',url.searchParams.get('path')||'', ''); return json(res,result.status,result.data,{'Cache-Control':'no-store'}); }
 
   if (url.pathname === '/api/live-scoreboard' || url.pathname === '/api/live-summary') {

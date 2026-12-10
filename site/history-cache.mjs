@@ -2,9 +2,9 @@ import {createHistoryFallback} from "./history-fallback.mjs";
 import {archiveHistory,readArchive} from "./history-archive.mjs";
 // Bounded shared history cache. Stale records are retained for recovery only.
 const pattern=/^\/(basketball\/nba|football\/nfl|hockey\/nhl)\/athletes\/(\d{1,12})\/gamelog$/;
-export async function boundedJson(r,limit=1000000){
+export async function boundedJson(r,limit=1000000,onRead){
  if(!r.body)throw Error('empty response');const reader=r.body.getReader();let size=0;const chunks=[];
- try{while(true){const {done,value}=await reader.read();if(done)break;size+=value.byteLength;if(size>limit)throw Error('oversize');chunks.push(Buffer.from(value));}return JSON.parse(Buffer.concat(chunks).toString('utf8'));}finally{await reader.cancel().catch(()=>{});reader.releaseLock();}
+ try{while(true){const {done,value}=await reader.read();if(done)break;size+=value.byteLength;if(size>limit)throw Error('oversize');chunks.push(Buffer.from(value));}const buf=Buffer.concat(chunks),data=JSON.parse(buf.toString('utf8'));if(onRead)onRead(buf,data);return data;}finally{await reader.cancel().catch(()=>{});reader.releaseLock();}
 }
 export function createHistory({fetcher=fetch,env=process.env,clock=Date.now}={}){
  const fallback=createHistoryFallback({fetcher,clock,boundedJson});
