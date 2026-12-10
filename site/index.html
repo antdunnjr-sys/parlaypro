@@ -2696,6 +2696,10 @@ let ppSearchTimer;function ppSearchRender(){clearTimeout(ppSearchTimer);ppSearch
       return qs.sort((a,b)=>Date.parse(b.bookAt)-Date.parse(a.bookAt)||a.book.localeCompare(b.book))[0]||null;
     }
     function pp110AlternateQuotes(p,stat,side){const game=liveData[p.sport]?.games?.find(g=>g.matchup===p.matchup),now=Date.now();const lines=[...new Set(pp112Quotes(p,stat,game).filter(q=>PP110.quoteValid(q,q.line,liveData.date,now,Date.parse(game?.startsAt),side)).map(q=>q.line))];return lines.sort((a,b)=>a-b);}
+    // ParlayAPI returns its original equivalent market key, even on filtered requests.
+    const ppNbaProviderPropAliases=Object.freeze({player_three_pointers:'3PM',player_threes_made:'3PM',player_pra:'PRA',
+      player_pts_reb_ast:'PRA',player_pts_rebs_asts:'PRA',player_pts_rebs:'PR',player_points_and_rebounds:'PR',
+      player_pts_asts:'PA',player_points_and_assists:'PA',player_rebs_asts:'RA',player_rebounds_and_assists:'RA'});
     async function ppReadSavedLines(sport,games,players,map,store,signal){
       const endpoint='https://kwbvjtifadalztgaylcv.supabase.co/functions/v1/odds-cache';
       const headers={'Content-Type':'application/json','apikey':'sb_publishable_y-e3XLuMMiYIxI_fGPxFmw_LioA9jLM'};
@@ -2720,7 +2724,7 @@ let ppSearchTimer;function ppSearchRender(){clearTimeout(ppSearchTimer);ppSearch
           for(const x of list){
             if(String(x.period).toUpperCase()!=='FULL'||['prizepicks','underdog','sleeper','betr','pick6'].includes(String(x.bookmaker).toLowerCase()))continue;
             const name=x.player_name||x.player;const label=norm(x.market);const aliases={anytimetds:'ANY_TD',anytimetouchdowns:'ANY_TD',anytimetouchdownscorer:'ANY_TD',anytimetouchdown:'ANY_TD',passcompletions:'COMP',completions:'COMP',passingtds:'PASS_TD',rushingandreceivingyards:'RUSH_REC',rushreceivingyards:'RUSH_REC'};
-            const stat=(sport==='NHL'&&x.market_key==='player_assists'?'AST':map[x.market_key])||(sport==='NHL'&&label==='blocks'?'BLOCKS':statMap[label])||aliases[label]||(sport==='NFL'&&label.endsWith('toscoreatouchdown')?'ANY_TD':null);
+            const stat=(sport==='NHL'&&x.market_key==='player_assists'?'AST':map[x.market_key])||(sport==='NHL'&&label==='blocks'?'BLOCKS':statMap[label])||(sport==='NBA'&&Object.hasOwn(ppNbaProviderPropAliases,x.market_key)?ppNbaProviderPropAliases[x.market_key]:null)||aliases[label]||(sport==='NFL'&&label.endsWith('toscoreatouchdown')?'ANY_TD':null);
             let g=x.commence_time?findGame(x.home_team,x.away_team,x.commence_time):null;
             if(!x.commence_time&&x.game_date===liveData.date){const gs=games.filter(g=>team(g.homeName,x.home_team)&&team(g.awayName,x.away_team) );if(gs.length===1)g=gs[0];}
             // Missing main-line flags are not proof of a main line. Require explicit main or corroboration by another book below.
