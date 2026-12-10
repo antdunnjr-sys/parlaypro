@@ -1275,23 +1275,24 @@ let ppSearchTimer;function ppSearchRender(){clearTimeout(ppSearchTimer);ppSearch
         job().finally(()=>{ppHistoryActive--;ppHistoryDrain();});
       }
     }
-    function ppSharedHistory(path, signal){
+    function ppSharedHistory(path, signal, nbaEvent=null){
       if(signal?.aborted)return Promise.reject(new Error('Aborted'));
-      const old=ppHistoryMemo.get(path);
+      const key=nbaEvent?path+'|'+nbaEvent:path;
+      const old=ppHistoryMemo.get(key);
       if(old && old.until>Date.now())return old.data?Promise.resolve(old.data):Promise.reject(new Error('History temporarily unavailable'));
-      if(ppHistoryPending.has(path))return ppHistoryPending.get(path);
+      if(ppHistoryPending.has(key))return ppHistoryPending.get(key);
       if(ppHistoryQueue.length>=512)return Promise.reject(new Error('History queue full'));
       const task=new Promise((resolve,reject)=>ppHistoryQueue.push(async()=>{
         try{
-          const r=await fetch('/api/player-history?path='+encodeURIComponent(path),{signal:AbortSignal.timeout(25000)});
+          const r=await fetch('/api/player-history?path='+encodeURIComponent(path)+(nbaEvent?'&nbaEvent='+encodeURIComponent(nbaEvent):''),{signal:AbortSignal.timeout(25000)});
           if(!r.ok || r.headers.get('X-PP-Cache')==='stale')throw new Error('History unavailable');
           const data=await r.json();
           if(ppHistoryMemo.size>=96)ppHistoryMemo.delete(ppHistoryMemo.keys().next().value);
-          ppHistoryMemo.set(path,{data,until:Date.now()+300000});resolve(data);
-        }catch(e){if(ppHistoryMemo.size>=96)ppHistoryMemo.delete(ppHistoryMemo.keys().next().value);ppHistoryMemo.set(path,{data:null,until:Date.now()+30000});reject(e);}
-        finally{ppHistoryPending.delete(path);}
+          ppHistoryMemo.set(key,{data,until:Date.now()+300000});resolve(data);
+        }catch(e){if(ppHistoryMemo.size>=96)ppHistoryMemo.delete(ppHistoryMemo.keys().next().value);ppHistoryMemo.set(key,{data:null,until:Date.now()+30000});reject(e);}
+        finally{ppHistoryPending.delete(key);}
       }));
-      ppHistoryPending.set(path,task);ppHistoryDrain();return task;
+      ppHistoryPending.set(key,task);ppHistoryDrain();return task;
     }
     async function fetchJsonWithTimeout(url, ms = 8500, bustCache = false, parentSignal = null) {
       const sharedPath = url.match(/^https:\/\/site\.web\.api\.espn\.com\/apis\/common\/v3\/sports(\/(?:basketball\/nba|football\/nfl|hockey\/nhl)\/athletes\/\d+\/gamelog)$/)?.[1];
@@ -1623,7 +1624,11 @@ let ppSearchTimer;function ppSearchRender(){clearTimeout(ppSearchTimer);ppSearch
 
       const ymd = today.replace(/-/g, '');
       const [sb, injJson, newsJson] = await Promise.all([
-        fetchJsonWithTimeout(`${cfg.site}/scoreboard?dates=${ymd}`, 8500, bustCache, signal),
+        (sport==='NBA'&&location.protocol.startsWith('http')
+          ? fetchJsonWithTimeout('/api/live-scoreboard?path=basketball%2Fnba&day='+ymd,9500,false,signal)
+              .then(x=>x?.payload&&!x.stale?x.payload:Promise.reject(new Error('NBA scoreboard unavailable')))
+              .catch(()=>fetchJsonWithTimeout(`${cfg.site}/scoreboard?dates=${ymd}`,8500,bustCache,signal))
+          : fetchJsonWithTimeout(`${cfg.site}/scoreboard?dates=${ymd}`, 8500, bustCache, signal)),
         fetchJsonWithTimeout(`${cfg.site}/injuries`, 8500, bustCache, signal).catch(() => null),
         fetchJsonWithTimeout(`${cfg.site}/news?limit=20`, 8500, bustCache, signal).catch(() => null),
       ]);
@@ -1712,7 +1717,11 @@ let ppSearchTimer;function ppSearchRender(){clearTimeout(ppSearchTimer);ppSearch
         });
       });
 
-      const logsRes = await runPool(candidates, 4, (c) => fetchJsonWithTimeout(`${cfg.log}/${c.ath.id}/gamelog`, 8500, bustCache, signal));
+      const logsRes = await runPool(candidates, 4, (c) => {
+        const target=sport==='NBA'&&games.find(g=>g.matchup===c.team.matchup&&g.status==='pre');
+        if(target&&location.protocol.startsWith('http'))return ppSharedHistory('/basketball/nba/athletes/'+c.ath.id+'/gamelog',signal,String(target.id));
+        return fetchJsonWithTimeout(`${cfg.log}/${c.ath.id}/gamelog`,8500,bustCache,signal);
+      });
       const players = [];
       logsRes.forEach((j, idx) => {
         if (!j) return;
@@ -1737,6 +1746,7 @@ let ppSearchTimer;function ppSearchRender(){clearTimeout(ppSearchTimer);ppSearch
           usageAvg,
           historySource: j.historySource || "espn-gamelog",
           historyPartial: j.historyPartial === true,
+          ...(sport==='NBA'&&j.pp185Assists?{pp185Assists:j.pp185Assists}:{}),
           status: inj ? inj.status : 'ACTIVE',
           injNote: inj ? inj.note : '',
           logs,
@@ -4611,6 +4621,21 @@ function papiDistributionV109(player,stat,line,side,period,status){
  const rating=unavailable?'UNRATED':hit>=85?'ELITE':hit>=80?'EXCELLENT':hit>=70?'VERY GOOD':hit>=60?'GOOD':hit>=52?'RISKY':'BAD';
  return {n,ess,mu:mu*role,sd:spread,over,under,push,side:selected,hit:unavailable?null:hit,rating,stress,work:target,confidence:unavailable?'Insufficient':ess>=25?'Higher sample support':'Limited sample support'};
 }
+    function pp185LiveAssist(q,player,stat,line,period,game,now){
+      const f=player.pp185Assists;
+      if(player.sport!=='NBA'||stat!=='AST'||period!=='FULL'||q.hit==null||!f||f.model!=='V185'||!game||
+        f.playerId!==String(player.espnId)||f.fixtureId!==String(game.id)||f.tip!==Date.parse(game.startsAt)||
+        !Number.isFinite(f.ratedAt)||!Number.isFinite(f.validUntil)||now<f.ratedAt||now>=Math.min(f.tip,f.validUntil)||
+        !Number.isInteger(f.n)||f.n<8||!Number.isFinite(f.mu)||!Number.isFinite(f.variance)||
+        f.mu<=0||f.mu>40||f.variance<=0||f.variance>1000||line<.5||line>30.5||line%1!==.5)return q;
+      const mu=f.mu,v=f.variance,k=Math.floor(line);let p,sum;
+      const r=mu*mu/(v-mu);
+      if(v<=mu+1e-5||r>1e7){p=Math.exp(-mu);sum=p;for(let i=1;i<=k;i++){p*=mu/i;sum+=p;}}
+      else {const ratio=mu/(r+mu);p=Math.exp(-r*Math.log1p(mu/r));sum=p;for(let i=1;i<=k;i++){p*=(r+i-1)/i*ratio;sum+=p;}}
+      const under=100*Math.max(0,Math.min(1,sum)),over=100-under,hit=Math.round((q.side==='OVER'?over:under)*10)/10;
+      if(!Number.isFinite(hit))return q;
+      return {...q,mu,sd:Math.sqrt(v),work:f.work,over,under,push:0,hit,rating:PP110.grade(hit),stress:[],model:'V185-NBA-AST',reason:'Projected minutes × assist production; retrospective research model'};
+    }
     function ppEvaluateUncached(player, stat, customLine = null, customSide = null, period = 'FULL') {
  const now=Date.now(), games=(liveData[player.sport]?.games||[]).filter(g=>g.matchup===player.matchup), game=games.length===1?games[0]:null;
  const clean={...player,logs:PP110.history(player,stat,game,now)};
@@ -4619,9 +4644,10 @@ function papiDistributionV109(player,stat,line,side,period,status){
  const base=evaluateLegacyPlayerProp(clean,stat,line,customSide,period);
  let chosen=customSide||(customLine==null?saved?.side:null)||null;
  if(!chosen&&saved?.line===line){const o=PP110.quoteValid(saved,line,liveData.date,now,Date.parse(game?.startsAt),'OVER'),u=PP110.quoteValid(saved,line,liveData.date,now,Date.parse(game?.startsAt),'UNDER');if(o!==u)chosen=o?'OVER':'UNDER';}
- const q=PP110.distribution(clean,stat,line,chosen,period,base.effStatus,game,now);
+ let q=PP110.distribution(clean,stat,line,chosen,period,base.effStatus,game,now);
  const verified=period==='FULL'&&PP110.quoteValid(saved,line,liveData.date,now,Date.parse(game?.startsAt),q.side);
  if(customLine==null&&!verified){q.hit=null;q.rating='UNRATED';q.reason='No verified line or side price';}
+ if(verified&&customLine==null)q=pp185LiveAssist(q,player,stat,line,period,game,now);
  const round=x=>Number.isFinite(x)?+x.toFixed(1):null;
  const recent=clean.logs.slice(0,10).map(g=>({opp:(g.isHome?'v':'@')+g.opp,val:+g[stat],res:+g[stat]===line?'PUSH':+g[stat]>line?'OVER':'UNDER',hit:q.side==='OVER'?+g[stat]>line:+g[stat]<line}));
  const hits=recent.filter(g=>g.hit).length;

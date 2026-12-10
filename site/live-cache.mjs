@@ -28,5 +28,16 @@ export function createLiveCache({fetcher=fetch,clock=Date.now,pointsCapture=null
   }catch{if(failures.size>=128)failures.delete(failures.keys().next().value);failures.set(key,clock()+30000);return fallback();}})();
   pending.set(key,job);try{return await job;}finally{pending.delete(key);}
  };
+ get.nbaFixture=id=>{
+  const now=clock();
+  for(const [key,row] of cache){
+   if(!key.startsWith('scoreboard|basketball/nba|')||now-row.fetchedAt>15*60000)continue;
+   const e=row.payload.events?.find(z=>String(z.id)===id);if(!e)continue;
+   const c=e.competitions?.[0],start=e.date||c?.date,st=e.status?.type||c?.status?.type;
+   if(!c||String(c.id)!==id||!Number.isFinite(Date.parse(start))||st?.state!=='pre'||st.completed)return null;
+   return {id,startsAt:new Date(start).toISOString(),status:'pre',statusName:st.name};
+  }
+  return null;
+ };
  get.metrics=()=>({entries:cache.size,bytes,pending:pending.size});return get;
 }
