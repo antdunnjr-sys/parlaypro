@@ -1615,7 +1615,7 @@ let ppSearchTimer;function ppSearchRender(){clearTimeout(ppSearchTimer);ppSearch
       return [...unique.values()].sort((a, b) => (b.date || '').localeCompare(a.date || '')).slice(0, 20);
     }
 
-    async function fetchProSportSlate(sport, today, bustCache, signal) {
+    async function fetchProSportSlate(sport, today, bustCache, signal, progress = null) {
       const cfg = {
         NBA: { site: ESPN_NBA_SITE, log: ESPN_NBA_LOG, parseLog: parseEspnNbaLog, minUsage: 0, posFilter: () => true },
         NFL: { site: ESPN_NFL_SITE, log: ESPN_NFL_LOG, parseLog: parseEspnNflLog, minUsage: 0, posFilter: (pos) => /^(QB|RB|WR|TE|FB)$/i.test(pos) },
@@ -1623,14 +1623,15 @@ let ppSearchTimer;function ppSearchRender(){clearTimeout(ppSearchTimer);ppSearch
       }[sport];
 
       const ymd = today.replace(/-/g, '');
-      const [sb, injJson, newsJson] = await Promise.all([
+      const newsPending = fetchJsonWithTimeout(`${cfg.site}/news?limit=20`, 8500, bustCache, signal).catch(() => null);
+      const [sb, injJson] = await Promise.all([
         (sport==='NBA'&&location.protocol.startsWith('http')
           ? fetchJsonWithTimeout('/api/live-scoreboard?path=basketball%2Fnba&day='+ymd,9500,false,signal)
               .then(x=>x?.payload&&!x.stale?x.payload:Promise.reject(new Error('NBA scoreboard unavailable')))
               .catch(()=>fetchJsonWithTimeout(`${cfg.site}/scoreboard?dates=${ymd}`,8500,bustCache,signal))
           : fetchJsonWithTimeout(`${cfg.site}/scoreboard?dates=${ymd}`, 8500, bustCache, signal)),
         fetchJsonWithTimeout(`${cfg.site}/injuries`, 8500, bustCache, signal).catch(() => null),
-        fetchJsonWithTimeout(`${cfg.site}/news?limit=20`, 8500, bustCache, signal).catch(() => null),
+
       ]);
 
       const games = [];
@@ -1695,6 +1696,7 @@ let ppSearchTimer;function ppSearchRender(){clearTimeout(ppSearchTimer);ppSearch
         (tb.injuries || []).forEach((it) => ingestInjuryItem(it, tAbbr, tb.displayName));
       });
 
+      const rosterPending = runPool(teams, 6, (t) => fetchJsonWithTimeout(`${cfg.site}/teams/${t.id}/roster`, 8500, bustCache, signal));
       const summaries = await runPool(games, 4, (g) => fetchJsonWithTimeout(`${cfg.site}/summary?event=${g.id}`, 7000, bustCache, signal));
       summaries.forEach((sm) => {
         (sm?.injuries || []).forEach((tb) => {
@@ -1703,7 +1705,7 @@ let ppSearchTimer;function ppSearchRender(){clearTimeout(ppSearchTimer);ppSearch
         });
       });
 
-      const rosters = await runPool(teams, 6, (t) => fetchJsonWithTimeout(`${cfg.site}/teams/${t.id}/roster`, 8500, bustCache, signal));
+      const rosters = await rosterPending;
       const candidates = [];
       rosters.forEach((r, idx) => {
         if (!r) return;
@@ -1718,21 +1720,18 @@ let ppSearchTimer;function ppSearchRender(){clearTimeout(ppSearchTimer);ppSearch
         });
       });
 
-      const logsRes = await runPool(candidates, 4, (c) => {
-        const target=sport==='NBA'&&games.find(g=>g.matchup===c.team.matchup&&g.status==='pre');
-        if(target&&location.protocol.startsWith('http'))return ppSharedHistory('/basketball/nba/athletes/'+c.ath.id+'/gamelog',signal,String(target.id));
-        return fetchJsonWithTimeout(`${cfg.log}/${c.ath.id}/gamelog`,8500,bustCache,signal);
-      });
-      const players = [];
-      logsRes.forEach((j, idx) => {
-        if (!j) return;
-        const logs = cfg.parseLog(j);
-        if (logs.length < 1) return;
-        const usageAvg = avg(logs.slice(0, 10).map((g) => g.USAGE || 0));
-        if (usageAvg < cfg.minUsage) return;
-        const c = candidates[idx];
-        const inj = injMap[c.ath.id];
-        players.push({
+      const injuries=Object.values(rawInjById).sort((a,b)=>(b.isTonight?1:0)-(a.isTonight?1:0)).slice(0,40);
+      const rosterRefs=candidates.map(c=>({id:`${sport.toLowerCase()}-${c.ath.id}`,sport,
+        name:c.ath.fullName||c.ath.displayName,team:c.team.abbr,matchup:c.team.matchup,logs:[]}));
+      // Verified roster and fixtures can match cached book lines before player history completes.
+      if(progress?.roster&&!signal?.aborted){try{progress.roster(games,rosterRefs,injuries);}catch{/* continue the normal slate load */}}
+      const early=new Map();let lastPreview=0;
+      const makePlayer=(j,c)=>{
+        if(!j)return null;
+        const logs=cfg.parseLog(j);if(!logs.length)return null;
+        const usageAvg=avg(logs.slice(0,10).map(g=>g.USAGE||0));if(usageAvg<cfg.minUsage)return null;
+        const inj=injMap[c.ath.id];
+        return {
           id: `${sport.toLowerCase()}-${c.ath.id}`,
           sport,
           espnId: c.ath.id,
@@ -1752,8 +1751,23 @@ let ppSearchTimer;function ppSearchRender(){clearTimeout(ppSearchTimer);ppSearch
           status: inj ? inj.status : 'ACTIVE',
           injNote: inj ? inj.note : '',
           logs,
-        });
+        };
+      };
+      const rows = await runPool(candidates, 4, async(c,idx) => {
+        if(signal?.aborted)return null;
+        const target=sport==='NBA'&&games.find(g=>g.matchup===c.team.matchup&&g.status==='pre');
+        const j=await (target&&location.protocol.startsWith('http')?ppSharedHistory('/basketball/nba/athletes/'+c.ath.id+'/gamelog',signal,String(target.id)):fetchJsonWithTimeout(`${cfg.log}/${c.ath.id}/gamelog`,8500,bustCache,signal));
+        const player=makePlayer(j,c);
+        if(player&&progress?.partial&&!signal?.aborted){
+          early.set(idx,player);
+          if(early.size===1||Date.now()-lastPreview>=850){
+            lastPreview=Date.now();try{progress.partial(games,[...early.values()],injuries);}catch{/* keep the verified player row */}
+          }
+        }
+        return player;
       });
+      const players=rows.filter(Boolean);
+      const newsJson=await newsPending;
 
       const news = (newsJson?.articles || []).slice(0, 14).map((a) => {
         const hl = a.headline || `${sport} Update`;
@@ -1768,8 +1782,7 @@ let ppSearchTimer;function ppSearchRender(){clearTimeout(ppSearchTimer);ppSearch
         };
       });
 
-      const rawInjuries = Object.values(rawInjById).sort((a, b) => (b.isTonight ? 1 : 0) - (a.isTonight ? 1 : 0));
-      return { mode: 'LIVE ESPN', games, players, injuries: rawInjuries.slice(0, 40), news };
+      return { mode: 'LIVE ESPN', games, players, injuries, news };
     }
 
     // =========================================================================
@@ -2361,7 +2374,17 @@ let ppSearchTimer;function ppSearchRender(){clearTimeout(ppSearchTimer);ppSearch
       if(!r.ok)throw Error('Shared games HTTP '+r.status);const data=await r.json();
       if(!publish&&data.games){for(const sp of sports){const rows=data.games[sp];if(!Array.isArray(rows))continue;const old=liveData[sp].games||[];liveData[sp].games=old.map(g=>{const x=rows.find(x=>x.id===g.id);return x?{...x,...g,marketSpread:g.marketSpread??x.marketSpread,marketTotal:g.marketTotal??x.marketTotal}:g;});}finalizeSlateData();}
     }
-    async function syncLiveSlate(forceRebuild = false, bustCache = false) {
+    function ppWarmPropBucket(cached,sport,today,at=Date.now()){
+      if(!cached||cached.date!==today||!Number.isFinite(Date.parse(cached.syncedAt))||Date.parse(cached.syncedAt)>at||
+        at-Date.parse(cached.syncedAt)>5*60000||cached[sport]?.mode!=='LIVE ESPN')return null;
+      const b=cached[sport],games=(b.games||[]).filter(g=>g?.sport===sport&&g.status==='pre'&&Date.parse(g.startsAt)>at&&
+        !/POSTPON|CANCEL|SUSPEND|DELAY/i.test(g.statusName||''));
+      const keys=new Set(games.map(g=>g.matchup));
+      const players=(b.players||[]).filter(p=>p?.sport===sport&&keys.has(p.matchup)&&Array.isArray(p.logs)&&p.logs.length);
+      if(!games.length||!players.length)return null;
+      return {...makeEmptySportBucket(),...b,games,players};
+    }
+    async function syncLiveSlate(forceRebuild = false, bustCache = false, warmStart = false) {
       if (window.ppBusy && !window.ppRefresh) return;
       if (activeSyncAbort) activeSyncAbort.abort();
       activeSyncAbort = new AbortController();
@@ -2378,12 +2401,44 @@ let ppSearchTimer;function ppSearchRender(){clearTimeout(ppSearchTimer);ppSearch
       const pill = document.getElementById('header-sync-pill');
       if (pill) pill.textContent = `${today} • Syncing NBA, NFL, NHL, NCAAM & NCAAF...`;
 
+      const proSports=['NBA','NFL','NHL'];
+      const focus=!window.ppRefresh&&proSports.includes(state.activeSport)?state.activeSport:null;
+      const earlyFeeds=new Map();
+      const current=()=>!signal.aborted&&myGen===syncGen&&getLocalDateKey()===today;
+      const isProgress=()=>current()&&focus&&liveData.date===today;
+      const applyProgress=(games,players,injuries)=>{
+        if(!isProgress())return;
+        const prior=liveData[focus];
+        // A verified replacement row wins; unscanned, still-pregame warm rows survive until the full refresh.
+        const keys=new Set(games.filter(g=>g.status==='pre'&&Date.parse(g.startsAt)>Date.now()).map(g=>g.matchup));
+        const by=new Map((prior?.players||[]).filter(p=>keys.has(p.matchup)).map(p=>[p.id,p]));
+        for(const p of players)by.set(p.id,p);
+        liveData[focus]={...makeEmptySportBucket(),...prior,mode:'LIVE ESPN',games,players:[...by.values()],injuries};
+        ppPredictionCache.clear();ppDataRevision++;
+        computeInjuryEffectsForSport(focus);
+        finalizeSlateData(true);
+      };
+      const hooks=focus?{
+        roster(games,roster,injuries){
+          if(!isProgress()||!games.length||!roster.length)return;
+          const rosterKeys=new Set(roster.map(p=>p.id+'|'+p.matchup));
+          liveData[focus].players=(liveData[focus].players||[]).filter(p=>rosterKeys.has(p.id+'|'+p.matchup));
+          applyProgress(games,[],injuries);
+          if(!earlyFeeds.has(focus))earlyFeeds.set(focus,fetchKeylessEspnPropLines(focus,games,roster,false,signal,myGen).catch(()=>{}));
+        },
+        partial:applyProgress
+      }:null;
+
       try {
         let cached = null;
-        if (!forceRebuild) {
+        if (!forceRebuild || warmStart) {
           try { cached = JSON.parse(safeStorage.get(CACHE_KEY)); } catch {}
         }
-        if (cached && cached.date === today && cached.NBA && cached.NFL && cached.NHL) {
+        if (warmStart&&focus){
+          const fast=ppWarmPropBucket(cached,focus,today);
+          if(fast&&current()){liveData[focus]=fast;ppPredictionCache.clear();ppDataRevision++;computeInjuryEffectsForSport(focus);finalizeSlateData(true);}
+        }
+        if (!forceRebuild && cached && cached.date === today && cached.NBA && cached.NFL && cached.NHL) {
           if (myGen !== syncGen) return;
           liveData = { ...liveData, ...cached, syncedAt: cached.syncedAt || new Date().toISOString() };
           finalizeSlateData();
@@ -2393,9 +2448,9 @@ let ppSearchTimer;function ppSearchRender(){clearTimeout(ppSearchTimer);ppSearch
         }
 
         const [nbaRes, nflRes, nhlRes, ncaamRes, ncaafRes] = await Promise.all([
-          fetchProSportSlate('NBA', today, bustCache, signal).catch(() => ({ ...makeEmptySportBucket(), mode: 'DATA UNAVAILABLE' })),
-          fetchProSportSlate('NFL', today, bustCache, signal).catch(() => ({ ...makeEmptySportBucket(), mode: 'DATA UNAVAILABLE' })),
-          fetchProSportSlate('NHL', today, bustCache, signal).catch(() => ({ ...makeEmptySportBucket(), mode: 'DATA UNAVAILABLE' })),
+          fetchProSportSlate('NBA', today, bustCache, signal, focus==='NBA'?hooks:null).catch(() => ({ ...makeEmptySportBucket(), mode: 'DATA UNAVAILABLE' })),
+          fetchProSportSlate('NFL', today, bustCache, signal, focus==='NFL'?hooks:null).catch(() => ({ ...makeEmptySportBucket(), mode: 'DATA UNAVAILABLE' })),
+          fetchProSportSlate('NHL', today, bustCache, signal, focus==='NHL'?hooks:null).catch(() => ({ ...makeEmptySportBucket(), mode: 'DATA UNAVAILABLE' })),
           fetchLiveNcaamSlate(today, bustCache, signal).then((r) => ({ mode: 'LIVE ESPN', ...r })).catch(() => ({ mode: 'DATA UNAVAILABLE', games: [], news: [] })),
           fetchLiveNcaafSlate(today, bustCache, signal).then((r) => ({ mode: 'LIVE ESPN', ...r })).catch(() => ({ mode: 'DATA UNAVAILABLE', games: [], news: [] })),
         ]);
@@ -2432,7 +2487,7 @@ let ppSearchTimer;function ppSearchRender(){clearTimeout(ppSearchTimer);ppSearch
 
         finalizeSlateData();
         if(!window.ppRefresh)await ppSharedGames().catch(e=>console.warn(e.message));
-          await refreshPropFeeds(bustCache, signal, myGen);
+        await refreshPropFeeds(bustCache, signal, myGen, earlyFeeds);
       } catch (err) {
         if (myGen !== syncGen) return;
         finalizeSlateData();
@@ -2515,7 +2570,7 @@ let ppSearchTimer;function ppSearchRender(){clearTimeout(ppSearchTimer);ppSearch
         }catch(e){console.warn(sp+' main lines: '+e.message);}
       }finalizeSlateData();
     }
-    async function refreshPropFeeds(bustCache,signal,gen){
+    async function refreshPropFeeds(bustCache,signal,gen,earlyFeeds=new Map()){
       if(dailyRunning || (!oddsKey&&!parlayKey&&!sgoKey))return;
       dailyRunning=true;
       const day=getLocalDateKey(), slot=oddsScanSlot();
@@ -2529,7 +2584,15 @@ let ppSearchTimer;function ppSearchRender(){clearTimeout(ppSearchTimer);ppSearch
         for(const sp of [...new Set([state.activeSport,...['NBA','NFL','NHL']])].filter(s=>['NBA','NFL','NHL'].includes(s))){
           if(signal.aborted||getLocalDateKey()!==day)break;
           const bucket=liveData[sp];
-          await fetchKeylessEspnPropLines(sp,bucket.games,bucket.players,false,dailySignal,gen).catch(()=>{});
+          if(earlyFeeds.has(sp)){
+            await earlyFeeds.get(sp);
+            const a=window.ppAudit?.[sp];
+            if(a&&gen===syncGen&&!signal.aborted){
+              const seen=new Map(bucket.players.map(p=>[p.id,p]));
+              a.expected=a.expected.flatMap(row=>seen.has(row.p.id)?[{p:seen.get(row.p.id),stat:row.stat}]:[]);
+            }
+          }
+          else await fetchKeylessEspnPropLines(sp,bucket.games,bucket.players,false,dailySignal,gen).catch(()=>{});
         }
         if(parlayKey){const pb=parlayRead();pb.finished=true;parlayWrite(pb);}
       };
@@ -4370,7 +4433,7 @@ let ppSearchTimer;function ppSearchRender(){clearTimeout(ppSearchTimer);ppSearch
       const today = getLocalDateKey();
       liveData.date = today;
       finalizeSlateData(); renderAll();
-      window.ppBoot=syncLiveSlate(true, true).catch((e) => { console.warn('Live sync failed.', e); showToast('Live sync unavailable. Use Reset Page to retry.', 'error'); });
+      window.ppBoot=syncLiveSlate(true, true, true).catch((e) => { console.warn('Live sync failed.', e); showToast('Live sync unavailable. Use Reset Page to retry.', 'error'); });
     });
 
     // =========================================================================
