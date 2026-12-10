@@ -107,6 +107,6 @@ export function createPointsCapture({env=process.env,fetcher=fetch,clock=Date.no
    metrics.stored++;attempts.set(id,clock()+3*DAY);
   }catch{metrics.writeFailed++;}finally{pending.delete(id);}})();
  }
- return {enabled:!!url,scoreboard,summary,metrics:()=>({...metrics,pending:pending.size})};
+ return {enabled:!!url,scoreboard,summary,fixture:id=>known.get(id)||null,metrics:()=>({...metrics,pending:pending.size})};
 }
 export const responseDigest=sha;

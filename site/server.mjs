@@ -1,7 +1,9 @@
 import { createLiveCache } from './live-cache.mjs';
 import { createPointsCapture } from './nba-points-ingest.mjs';
 const pointsCapture = createPointsCapture();
-const liveCache = createLiveCache({pointsCapture});
+import { createTeamCapture } from './nba-team-ingest.mjs';
+const teamCapture=createTeamCapture();
+const liveCache = createLiveCache({pointsCapture,teamCapture});
 import {createAssists} from './nba-assists-shadow.mjs';
 const assistsEngine=createAssists();
 void assistsEngine.load();
@@ -37,7 +39,7 @@ async function serve(req, res) {
   if (!['GET', 'HEAD'].includes(req.method)) {
     return json(res, 405, { error: 'Method not allowed' }, { Allow: 'GET, HEAD' });
   }
-  if (url.pathname === '/healthz') return json(res, 200, { status: 'ok', version: 112, rssMiB: Math.round(process.memoryUsage().rss/1048576), live: liveCache.metrics(), nbaPointsHistory: pointsCapture.metrics(), nbaAssists: assistsEngine.metrics() });
+  if (url.pathname === '/healthz') return json(res, 200, { status: 'ok', version: 112, rssMiB: Math.round(process.memoryUsage().rss/1048576), live: liveCache.metrics(), nbaPointsHistory: pointsCapture.metrics(), nbaWinnerInputs: teamCapture.metrics(), nbaAssists: assistsEngine.metrics() });
   if (url.pathname === '/api/live-news') { const result=await liveCache('news',url.searchParams.get('path')||'', ''); return json(res,result.status,result.data,{'Cache-Control':'no-store'}); }
 
   if (url.pathname === '/api/live-scoreboard' || url.pathname === '/api/live-summary') {
