@@ -45,10 +45,10 @@ export function parseSetka(payload) {
 
 export function setkaDate(time) { return dates.format(time); }
 
-export async function setkaBoard(date,fetcher=fetch,now=Date.now()){
+export async function setkaBoard(date,fetcher=fetch,now=Date.now(),activeCarry=false){
   if(!/^\d{4}-\d{2}-\d{2}$/.test(date))throw Error('Invalid Setka Cup date');
   const cached=cache.get(date);
-  if(cached?.until>now)return cached.request;
+  if(cached?.until>now&&(!activeCarry||now-cached.at<30000))return cached.request;
   const request=(async()=>{
     const response=await fetcher(url+'?'+new URLSearchParams({date}),{
       signal:AbortSignal.timeout(6500),redirect:'error'
@@ -57,7 +57,7 @@ export async function setkaBoard(date,fetcher=fetch,now=Date.now()){
     return parseSetka(await response.json());
   })();
   if(cache.size>=24)cache.delete(cache.keys().next().value);
-  cache.set(date,{until:now+(date===setkaDate(now)?ttl:300000),request});
+  cache.set(date,{at:now,until:now+(date===setkaDate(now)?ttl:activeCarry?30000:300000),request});
   try{return await request;}
   catch(error){if(cache.get(date)?.request===request)cache.delete(date);throw error;}
 }

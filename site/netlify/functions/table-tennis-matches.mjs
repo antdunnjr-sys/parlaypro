@@ -38,8 +38,14 @@ export function mergeMatches(publicRows,premiumRows){
  const key=m=>JSON.stringify([norm(m.tournament),Date.parse(m.date),m.sides.map(x=>norm(x.name)).sort()]);
  const rows=new Map();for(const m of [...publicRows,...premiumRows]){const k=key(m),old=rows.get(k);if(!old||(['scheduled','unconfirmed'].includes(old.status)&&['live','finished'].includes(m.status))||(old.status===m.status&&m.sides.every(x=>x.score!==null)))rows.set(k,m);}return [...rows.values()].sort((a,b)=>Date.parse(a.date)-Date.parse(b.date));
 }
+// Setka's tournament calendar date is not the wall-clock date of every match.
+const kyivHour=new Intl.DateTimeFormat('en-GB',{timeZone:'Europe/Kyiv',hour:'2-digit',hourCycle:'h23'});
+export function carryDay(now) {
+  return Number(kyivHour.format(now))<10?setkaDate(now-86400000):null;
+}
+const loadSetka=(date,activeCarry,at)=>setkaBoard(date,fetch,at,activeCarry);
 export function createHandler({key = () => process.env.TABLE_TENNIS_API_KEY,
-  fetcher = fetch, now = () => Date.now(), memo = new Map(), publicFeed = setkaBoard, archive=store, quota=createQuota({now,archive})} = {}) {
+  fetcher = fetch, now = () => Date.now(), memo = new Map(), publicFeed = loadSetka, archive=store, quota=createQuota({now,archive})} = {}) {
   const response = (statusCode, data) => ({
     statusCode, headers: {'Content-Type': 'application/json',
       'Cache-Control': statusCode === 200 ? 'public, max-age=30' : 'no-store'},
@@ -51,9 +57,22 @@ export function createHandler({key = () => process.env.TABLE_TENNIS_API_KEY,
     if(previousPublic?.date===date&&now()-Date.parse(previousPublic.fetchedAt)<15000)return {...previousPublic,stale:false};
     if(publicPending)return publicPending;
     publicPending=(async()=>{try{
-      const matches=await publicFeed(date);
+      const at=now(),prior=carryDay(at);
+      const readings=await Promise.allSettled([publicFeed(date,false,at),...(prior?[publicFeed(prior,true,at)]:[])]);
+      if(readings.every(r=>r.status==='rejected'))throw Error('Schedule unavailable');
+      const byId=new Map();
+      // Today's tournament entries take precedence if the organizer repeats an ID.
+      for(const m of readings[1]?.value??[]){
+        const start=Date.parse(m.date);
+        const carry=m.status==='live'&&start>at-6*3600000||
+          m.status==='scheduled'&&start>=at-45*60000||
+          m.status==='finished'&&start>at-6*3600000;
+        if(Number.isFinite(start)&&carry)byId.set(m.id,m);
+      }
+      for(const m of readings[0]?.value??[])byId.set(m.id,m);
+      const matches=[...byId.values()].sort((a,b)=>Date.parse(a.date)-Date.parse(b.date));
       void archive.save(matches);
-      previousPublic={date,matches,fetchedAt:new Date(now()).toISOString()};
+      previousPublic={date,matches,fetchedAt:new Date(at).toISOString(),partial:readings.some(r=>r.status==='rejected')};
       return {...previousPublic,stale:false};
     }catch(error){
       if(previousPublic?.date===date&&now()-Date.parse(previousPublic.fetchedAt)<=900000)
@@ -66,8 +85,8 @@ export function createHandler({key = () => process.env.TABLE_TENNIS_API_KEY,
     const credential = key();
     async function publicScores() {
       try {
-        const {matches,fetchedAt,stale}=await publicSnapshot();
-        return response(200,{status:'ok',source:'Setka Cup',matches,fetchedAt,stale,coverage:coverage(matches),archive:archive.metrics(),quota:quota.metrics()});
+        const {matches,fetchedAt,stale,partial}=await publicSnapshot();
+        return response(200,{status:'ok',source:'Setka Cup',matches,fetchedAt,stale,partial,coverage:coverage(matches),archive:archive.metrics(),quota:quota.metrics()});
       } catch {
         return response(502,{status:'unavailable'});
       }
@@ -97,7 +116,7 @@ export function createHandler({key = () => process.env.TABLE_TENNIS_API_KEY,
       return response(200,{status:'ok',
         source:premium.status==='fulfilled'?(publicData.status==='fulfilled'?'Table Tennis API and Setka Cup':'Table Tennis API'):'Setka Cup',
         matches:mergeMatches(publicData.value?.matches??[],premium.value?.matches??[]),
-        coverage:coverage(mergeMatches(publicData.value?.matches??[],premium.value?.matches??[])),archive:archive.metrics(),quota:quota.metrics(),partial:!!premium.value?.partial,stale:!!publicData.value?.stale||(premium.status==='fulfilled'&&now()-Date.parse(premium.value.fetchedAt)>60000),fetchedAt:publicData.value?.fetchedAt??premium.value?.fetchedAt});
+        coverage:coverage(mergeMatches(publicData.value?.matches??[],premium.value?.matches??[])),archive:archive.metrics(),quota:quota.metrics(),partial:!!premium.value?.partial||!!publicData.value?.partial,stale:!!publicData.value?.stale||(premium.status==='fulfilled'&&now()-Date.parse(premium.value.fetchedAt)>60000),fetchedAt:publicData.value?.fetchedAt??premium.value?.fetchedAt});
     } catch {
       return response(502,{status:'unavailable'});
     }
