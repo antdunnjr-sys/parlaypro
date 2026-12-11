@@ -1530,60 +1530,76 @@ let ppSearchTimer;function ppSearchRender(){clearTimeout(ppSearchTimer);ppSearch
     }
 
     function parseEspnNflLog(j) {
-      const meta = j.events || {};
-      const byEvent = {};
+      const meta = j.events || {}, byEvent = new Map();
+      const key = x => String(x || '').toLowerCase().replace(/[^a-z0-9]/g, '');
+      const numeric = v => {
+        const raw = String(v ?? '').trim();
+        return /^[-+]?\d[\d,]*(?:\.\d+)?$/.test(raw) && Number.isFinite(Number(raw.replace(/,/g, ''))) ? Number(raw.replace(/,/g, '')) : null;
+      };
+      const machineFields = {
+        completions: 'COMP', passingcompletions: 'COMP', passingattempts: 'PASS_ATT',
+        passingyards: 'PASS_YDS', passingtouchdowns: 'PASS_TD', rushingyards: 'RUSH_YDS',
+        rushingattempts: 'RUSH_ATT', rushingtouchdowns: 'RUSH_TD',
+        receivingyards: 'REC_YDS', receivingtargets: 'TARGETS', targets: 'TARGETS',
+        receptions: 'REC', receivingtouchdowns: 'REC_TD',
+      };
+      const labels = x => Array.isArray(x) ? x.map(v => String(v).toUpperCase()) : [];
+      const topLabels = labels(j.labels);
       for (const st of (j.seasonTypes || [])) {
         if (!/regular|postseason/i.test(st.displayName || '')) continue;
-        const cats = st.categories || [];
-        for (const cat of cats) {
-          const L = (cat.labels?.length ? cat.labels : j.labels || []).map((x) => String(x).toUpperCase());
-          const catName = normalizeText(cat.name || cat.displayName || cat.type || '');
+        for (const cat of (st.categories || [])) {
+          const localLabels = labels(cat.labels);
+          const L = localLabels.length ? localLabels : topLabels;
+          const topAligned = !localLabels.length || (localLabels.length === topLabels.length && localLabels.every((v,i) => v===topLabels[i]));
+          const names = Array.isArray(cat.names) && cat.names.length === L.length ? cat.names :
+            topAligned && Array.isArray(j.names) && j.names.length === L.length ? j.names : null;
+          const kind = key(cat.name || cat.displayName || cat.type);
           for (const ev of (cat.events || [])) {
-            const eid = ev.eventId;
-            if (!eid) continue;
-            if (!byEvent[eid]) {
-              const evMeta = meta[eid] || {};
-              byEvent[eid] = {
-                eid, date: evMeta.gameDate || '',
-                opp: resolveProAbbr('NFL', evMeta.opponent?.abbreviation),
-                isHome: evMeta.atVs === 'vs', USAGE: 1,
-                PASS_YDS: null, PASS_TD: null, COMP: null, RUSH_YDS: null, REC_YDS: null, REC: null, RUSH_REC: null, ANY_TD: null, EFF: 0.62,
-              };
-            }
-            const row = byEvent[eid];
-            const x = ev.stats || [];
-            L.forEach((lbl, idx) => {
-              const raw = String(x[idx] ?? '').trim();
-              if(!raw || raw==='--' || raw==='-')return;
+            const eid = String(ev.eventId || ''), values = ev.stats;
+            if (!eid || !L.length || !Array.isArray(values) || L.length !== values.length) continue;
+            if (!byEvent.has(eid)) byEvent.set(eid, { fields: new Map(), eid });
+            const row = byEvent.get(eid);
+            const put = (field, value, priority) => {
+              if (value == null) return;
+              const old = row.fields.get(field);
+              if (!old || priority > old.priority) row.fields.set(field, { value, priority });
+              else if (priority === old.priority && old.value !== value) row.fields.set(field, { value: null, priority });
+            };
+            L.forEach((lbl, i) => {
+              const field = machineFields[key(names?.[i])];
+              if (field) { put(field, numeric(values[i]), 2); return; }
+              const raw = String(values[i] ?? '').trim(), v = numeric(values[i]);
               if (lbl === 'C/ATT' || lbl === 'CMP/ATT') {
-                const [c, a] = raw.split(/[/-]/).map(Number);
-                if (!isNaN(c)) row.COMP = c;
-                if (a > 0 && !isNaN(c)) row.EFF = c / a;
-              } else if (lbl === 'CMP') {
-                row.COMP = Number.isFinite(Number(raw)) ? Number(raw) : row.COMP;
-              } else if (lbl === 'YDS') {
-                const v = Number(raw.replace(/,/g, '')); if(!Number.isFinite(v))return;
-                if (catName.includes('pass')) row.PASS_YDS = (row.PASS_YDS ?? 0) + v;
-                else if (catName.includes('rush')) row.RUSH_YDS = (row.RUSH_YDS ?? 0) + v;
-                else if (catName.includes('receiv')) row.REC_YDS = (row.REC_YDS ?? 0) + v;
-              } else if (lbl === 'TD') {
-                const v = Number(raw); if(!Number.isFinite(v))return;
-                if (catName.includes('pass')) row.PASS_TD = (row.PASS_TD ?? 0) + v;
-                else if (catName.includes('rush') || catName.includes('receiv')) row.ANY_TD = (row.ANY_TD ?? 0) + v;
-              } else if (lbl === 'REC') {
-                if(Number.isFinite(Number(raw))) row.REC = (row.REC ?? 0) + Number(raw);
-              } else if (lbl === 'CAR' || lbl === 'ATT' || lbl === 'TGTS') {
-                row.USAGE += Number(raw) || 0;
+                const parts = raw.match(/^(\d+)[/-](\d+)$/);
+                if (parts) { put('COMP', Number(parts[1]), 1); put('PASS_ATT', Number(parts[2]), 1); }
+              } else if (lbl === 'CMP') put('COMP', v, 1);
+              else if (lbl === 'REC') put('REC', v, 1);
+              else if (lbl === 'CAR') put('RUSH_ATT', v, 1);
+              else if (lbl === 'TGTS') put('TARGETS', v, 1);
+              else if (lbl === 'ATT' && kind.includes('pass')) put('PASS_ATT', v, 1);
+              else if (lbl === 'YDS' || lbl === 'TD') {
+                const unit = kind.includes('pass') ? 'PASS' : kind.includes('rush') ? 'RUSH' : kind.includes('receiv') ? 'REC' : null;
+                if (unit) put(unit + '_' + lbl, v, 1);
               }
             });
-            row.RUSH_REC = row.RUSH_YDS==null||row.REC_YDS==null?null:row.RUSH_YDS+row.REC_YDS;
           }
         }
       }
-      return Object.values(byEvent)
-        .filter(g=>[g.PASS_YDS,g.RUSH_YDS,g.REC_YDS,g.COMP,g.REC].some(v=>v!=null))
-        .sort((a, b) => (b.date || '').localeCompare(a.date || ''))
-        .slice(0, 16);
+      return [...byEvent.values()].map(({eid,fields}) => {
+        const value = k => fields.get(k)?.value ?? null;
+        const evMeta = meta[eid] || {};
+        const comp = value('COMP'), attempts = value('PASS_ATT');
+        const rush = value('RUSH_YDS'), rec = value('REC_YDS'), rtd = value('RUSH_TD'), retd = value('REC_TD');
+        return {
+          eid, date: evMeta.gameDate || '', opp: resolveProAbbr('NFL', evMeta.opponent?.abbreviation),
+          isHome: evMeta.atVs === 'vs', USAGE: 1 + (attempts ?? 0) + (value('RUSH_ATT') ?? 0) + (value('TARGETS') ?? 0),
+          PASS_YDS: value('PASS_YDS'), PASS_TD: value('PASS_TD'), COMP: comp, RUSH_YDS: rush, REC_YDS: rec,
+          REC: value('REC'), RUSH_REC: rush==null || rec==null ? null : rush+rec,
+          ANY_TD: rtd==null && retd==null ? null : (rtd ?? 0)+(retd ?? 0),
+          EFF: attempts>0 && comp!=null ? comp/attempts : 0.62,
+        };
+      }).filter(g=>[g.PASS_YDS,g.RUSH_YDS,g.REC_YDS,g.COMP,g.REC].some(v=>v!=null))
+        .sort((a,b)=>(b.date||'').localeCompare(a.date||'')).slice(0,16);
     }
 
     function parseEspnNhlLog(j) {
