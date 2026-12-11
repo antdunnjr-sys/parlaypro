@@ -226,7 +226,7 @@ input,select,textarea { color-scheme:dark; }
   <main id="main-content" tabindex="-1" class="flex-1 max-w-[1440px] w-full mx-auto px-3 sm:px-6 py-5 pb-28 space-y-5">
 
     <!-- Optional Status Banner -->
-    <div id="slate-mode-banner" class="hidden"></div><section id="tab-live" class="tab-panel hidden space-y-3"><h2 class="text-xl font-bold">Live Updates</h2><p class="text-xs text-slate-400">Scores and game status only · no live odds</p><div id="v29-live-leagues" class="pp39-selectors"></div><div id="v29-live-results" aria-live="polite"></div></section><section id="tab-home" class="tab-panel hidden space-y-5"><div class="flex justify-between items-center"><h1 class="text-xl font-bold">Sports intelligence</h1><button class="v29-btn" onclick="switchTab('live');v29Live()">Live Updates</button><span class="text-slate-400 text-sm" id="pp-home-date"></span></div><div class="glass-card rounded-2xl p-5 space-y-4"><div class="flex gap-4 items-center"><i data-lucide="scan-line" class="w-10 h-10"></i><div><h2 class="text-xl font-bold">Parlay Scanner</h2><p class="text-slate-400 text-sm">Independent analysis of your exact selections</p></div></div><button class="pp-upload pp37-upload" onclick="openScannerModal()"><i data-lucide="image-plus"></i> Upload your parlay</button><button class="v29-btn w-full" onclick="openScannerModal()">Build or edit selections manually</button></div><div class="pp37-shortcuts grid grid-cols-2 gap-3"><button class="pp-home-tile" onclick="switchTab('live')"><i data-lucide="activity"></i>Live Updates</button><button class="pp-home-tile" onclick="ppOpenPlays('props')"><i data-lucide="users"></i>Player Props</button><button class="pp-home-tile" onclick="ppOpenPlays('games')"><i data-lucide="chart-no-axes-column"></i>Game Lines</button><button class="pp-home-tile" onclick="switchTab('tracker')"><i data-lucide="clipboard-list"></i>Parlay Tracker</button><button class="pp-home-tile" onclick="switchTab('news')"><i data-lucide="newspaper"></i>Injury &amp; News</button><button class="pp-home-tile" onclick="switchTab('bankroll')"><i data-lucide="wallet"></i>Bankroll</button></div><div class="flex justify-between items-center"><h2 class="font-bold">Today's projections</h2><button onclick="ppOpenPlays('props')" class="text-sm">View plays ›</button></div><div id="pp107-home" class="glass-card p-3"></div><button class="pp-home-tile w-full" onclick="switchTab('news')">News &amp; injuries</button></section>
+    <div id="slate-mode-banner" class="hidden"></div><section id="tab-live" class="tab-panel hidden space-y-3"><h2 class="text-xl font-bold">Live Updates</h2><p class="text-xs text-slate-400">Scores and game status only · no live odds</p><div id="v29-live-leagues" class="pp39-selectors"></div><div id="v29-live-results" aria-live="polite"></div></section><section id="tab-home" class="tab-panel hidden space-y-5"><div class="flex justify-between items-center"><h1 class="text-xl font-bold">Sports intelligence</h1><button class="v29-btn" onclick="switchTab('live');v29Live()">Live Updates</button><span class="text-slate-400 text-sm" id="pp-home-date"></span></div><div class="glass-card rounded-2xl p-5 space-y-4"><div class="flex gap-4 items-center"><i data-lucide="scan-line" class="w-10 h-10"></i><div><h2 class="text-xl font-bold">Parlay Scanner</h2><p class="text-slate-400 text-sm">Independent analysis of your exact selections</p></div></div><button class="pp-upload pp37-upload" onclick="openScannerModal()"><i data-lucide="image-plus"></i><span id="scanner-home-action">Upload or build a parlay</span></button><p class="text-xs text-slate-400">Upload or paste → Review exact picks → Save a $0 Shadow slip.</p></div><div class="pp37-shortcuts grid grid-cols-2 gap-3"><button class="pp-home-tile" onclick="switchTab('live')"><i data-lucide="activity"></i>Live Updates</button><button class="pp-home-tile" onclick="ppOpenPlays('props')"><i data-lucide="users"></i>Player Props</button><button class="pp-home-tile" onclick="ppOpenPlays('games')"><i data-lucide="chart-no-axes-column"></i>Game Lines</button><button class="pp-home-tile" onclick="switchTab('tracker')"><i data-lucide="clipboard-list"></i>Parlay Tracker</button><button class="pp-home-tile" onclick="switchTab('news')"><i data-lucide="newspaper"></i>Injury &amp; News</button><button class="pp-home-tile" onclick="switchTab('bankroll')"><i data-lucide="wallet"></i>Bankroll</button></div><div class="flex justify-between items-center"><h2 class="font-bold">Today's projections</h2><button onclick="ppOpenPlays('props')" class="text-sm">View plays ›</button></div><div id="pp107-home" class="glass-card p-3"></div><button class="pp-home-tile w-full" onclick="switchTab('news')">News &amp; injuries</button></section>
 
     <!-- =================================================================== -->
     <!-- TAB 1: EXCLUSIVE PARLAY TRACKER                                     -->
@@ -237,7 +237,7 @@ input,select,textarea { color-scheme:dark; }
           <div>
             <h2 class="text-lg font-black text-white tracking-tight flex items-center gap-2">
               <i data-lucide="layers" class="w-5 h-5 text-emerald-400"></i>
-              Exclusive Parlay Tracker
+              Saved Slips
             </h2>
             <p class="text-xs text-slate-400">Tracks Pro Player Props (NBA, NFL, NHL), Game Winners &amp; Lines (NFL, NHL), College Winners (NCAAM, NCAAF), and Scanner-rated Spreads/Totals.</p>
           </div>
@@ -797,14 +797,23 @@ input,select,textarea { color-scheme:dark; }
 </main><nav id="pp-bottom" aria-label="App navigation"><button class="nav-tab-btn" data-tab="live" onclick="switchTab('live');v29Live()"><i data-lucide="radio"></i>Live</button><button class="nav-tab-btn" data-tab="home" onclick="switchTab('home')"><i data-lucide="house"></i>Home</button><button class="pp-scan" onclick="openScannerModal()"><i data-lucide="scan-line"></i>Scanner</button><button class="nav-tab-btn" data-tab="data" onclick="ppOpenPlays('props')"><i data-lucide="chart-no-axes-column"></i>Plays</button><button class="nav-tab-btn" data-tab="tracker" onclick="switchTab('tracker')"><i data-lucide="clipboard-list"></i>Tracker</button><button class="nav-tab-btn" data-tab="news" onclick="switchTab('news')"><i data-lucide="newspaper"></i>News</button></nav>
 
   <!-- ===================================================================== -->
+<style>
+#modal-scanner[aria-label="Parlay scanner"]{z-index:95}
+#modal-scanner .pp-scanner-upload{width:100%;min-height:58px;font-weight:800;border:1px dashed #666}
+#modal-scanner .pp-scanner-meta{display:grid;gap:5px}
+#modal-scanner .pp-scanner-meta[hidden]{display:none}
+#modal-scanner .pp-scanner-flag{color:#f0c079;font-size:12px}
+#modal-scanner [data-needs-review="true"]>div{border-color:#725735}
+#modal-scanner button:disabled{opacity:.45;cursor:not-allowed}
+</style>
   <!-- MODAL 1: ROW-BY-ROW SCREENSHOT PARLAY READER (z-[60])                 -->
   <!-- ===================================================================== -->
-  <div id="modal-scanner" role="dialog" aria-modal="true" aria-label="Screenshot parlay reader" tabindex="-1" class="fixed inset-0 z-[60] hidden items-end sm:items-center justify-center bg-black/80 backdrop-blur-sm p-0 sm:p-4">
+  <div id="modal-scanner" role="dialog" aria-modal="true" aria-label="Parlay scanner" tabindex="-1" class="fixed inset-0 z-[60] hidden items-end sm:items-center justify-center bg-black/80 backdrop-blur-sm p-0 sm:p-4">
     <div class="bg-surface border border-borderSubtle rounded-t-3xl sm:rounded-2xl w-full max-w-2xl max-h-[92vh] flex flex-col shadow-2xl overflow-hidden">
       <div class="px-4 sm:px-5 py-3.5 border-b border-borderSubtle flex items-center justify-between shrink-0">
         <div>
-          <h3 class="text-sm sm:text-base font-black text-white">Row-by-Row Screenshot Parlay Reader</h3>
-          <p class="text-[11px] text-slate-400">NBA, NFL &amp; NHL Player Props + All Spreads, Moneylines &amp; Game Totals</p>
+          <h3 class="text-sm sm:text-base font-black text-white">Parlay Scanner</h3>
+          <p id="scanner-step" class="text-[11px] text-slate-400" aria-live="polite">1. Upload → 2. Review → 3. Save</p>
         </div>
         <button aria-label="Close dialog" onclick="closeScannerModal()" class="p-2 rounded-xl bg-obsidian border border-borderSubtle text-slate-400 hover:text-white">
           <i data-lucide="x" class="w-4 h-4"></i>
@@ -812,13 +821,10 @@ input,select,textarea { color-scheme:dark; }
       </div>
 
       <div class="p-4 sm:p-5 overflow-y-auto flex-1 space-y-4 pb-28">
-        <div onclick="document.getElementById('scanner-file-input').click()" class="border-2 border-dashed border-borderSubtle hover:border-emerald-400 rounded-2xl p-5 text-center cursor-pointer bg-obsidian/60 transition-all">
-          <input id="scanner-file-input" type="file" accept="image/*" class="hidden" onchange="handleScannerUpload(event)" />
-          <div class="w-10 h-10 rounded-xl bg-emerald-500/15 border border-emerald-500/30 text-emerald-400 flex items-center justify-center mx-auto mb-2">
-            <i data-lucide="upload-cloud" class="w-5 h-5"></i>
-          </div>
-          <div class="text-xs font-extrabold text-white">Tap to Upload Parlay Screenshot</div>
-          <div class="text-[11px] text-slate-400 mt-0.5">NBA, NFL &amp; NHL Props • NBA, NFL, NHL, NCAAM &amp; NCAAF Spreads (-7.5 / +3.5), Moneylines (ML) &amp; Totals</div>
+        <div id="scanner-upload">
+          <input id="scanner-file-input" type="file" accept="image/*" class="hidden" hidden onchange="handleScannerUpload(event)" />
+          <button type="button" onclick="document.getElementById('scanner-file-input').click()" class="v29-btn pp-scanner-upload"><span id="scanner-upload-label">Upload screenshot</span></button>
+          <p class="text-xs text-slate-400 mt-2">The image is read on this device. Nothing is placed or logged as a bet.</p>
         </div>
 
         <div id="scanner-progress-wrap" class="hidden bg-obsidian border border-borderSubtle rounded-xl p-3 space-y-1.5">
@@ -831,27 +837,16 @@ input,select,textarea { color-scheme:dark; }
           </div>
         </div>
 
-        <div class="grid grid-cols-2 sm:grid-cols-3 gap-2.5">
-          <div class="col-span-2 sm:col-span-1">
-            <label class="block text-[10px] font-bold uppercase text-slate-400 mb-1">Slip Name</label>
-            <input id="scanner-slip-name" type="text" value="Scanned Parlay" class="w-full bg-obsidian border border-borderSubtle rounded-xl px-3 py-2 text-xs font-bold text-white outline-none" />
-          </div>
-          <div>
-            <label class="block text-[10px] font-bold uppercase text-slate-400 mb-1">Stake ($)</label>
-            <input id="scanner-stake" type="number" value="0" min="0" step="any" class="w-full bg-obsidian border border-borderSubtle rounded-xl px-3 py-2 text-xs font-mono font-bold text-emerald-400 outline-none" />
-          </div>
-          <div>
-            <label class="block text-[10px] font-bold uppercase text-slate-400 mb-1">Type</label>
-            <select id="scanner-account-type" class="w-full bg-obsidian border border-borderSubtle rounded-xl px-2.5 py-2 text-xs font-bold text-slate-200 outline-none">
-              <option value="SHADOW" selected>Shadow / Unplaced</option>
-              <option value="CONFIRMED">Confirmed Bet</option>
-            </select>
-          </div>
+        <p id="scanner-read-status" class="text-xs text-slate-400" role="status"></p>
+        <div id="scanner-draft-meta" hidden class="pp-scanner-meta">
+          <label for="scanner-slip-name" class="text-xs text-slate-400">Slip name</label>
+          <input id="scanner-slip-name" type="text" value="Scanned Parlay" maxlength="100" oninput="v29Save()" class="w-full bg-obsidian border border-borderSubtle rounded-xl px-3 py-2 text-xs text-white" />
+          <small>Local Shadow draft · $0 · not a bet</small>
         </div>
 
         <details class="bg-obsidian border border-borderSubtle rounded-xl p-3">
           <summary class="cursor-pointer text-xs font-bold text-white">Paste multiple picks</summary>
-          <label for="scanner-paste" class="mt-2 block text-xs text-slate-300">One pick per line. Use Player | Pick, for example Khaman Maluach | NO on 10+ rebounds.</label>
+          <label for="scanner-paste" class="mt-2 block text-xs text-slate-300">Paste one player or team and pick per line, separated by |. Unsupported picks can be saved unrated.</label>
           <textarea id="scanner-paste" rows="4" class="mt-2 w-full bg-surface text-white p-2 rounded-lg" maxlength="25000"></textarea>
           <button type="button" onclick="pp111AddPasted()" class="v29-btn mt-2">Add pasted picks for review</button>
           <p id="scanner-paste-result" role="status" class="mt-2 text-xs text-slate-300"></p>
@@ -859,19 +854,19 @@ input,select,textarea { color-scheme:dark; }
         <div class="flex items-center justify-between gap-2">
           <span class="text-[11px] font-extrabold uppercase tracking-wider text-cyan-300">Review picks</span>
           <div class="flex items-center gap-2">
-            <button onclick="clearScannerRows()" class="px-2.5 py-1 rounded-lg bg-rose-500/10 hover:bg-rose-500/20 border border-rose-500/30 text-rose-300 text-[11px] font-bold">Clear Rows</button>
-            <button onclick="addScannerRow()" class="px-2.5 py-1 rounded-lg bg-obsidian hover:bg-surfaceHover border border-borderSubtle text-emerald-300 text-[11px] font-bold">+ Add Row</button>
+            <button onclick="clearScannerRows()" class="px-2.5 py-1 rounded-lg bg-rose-500/10 hover:bg-rose-500/20 border border-rose-500/30 text-rose-300 text-[11px] font-bold">Clear draft</button>
+            <button onclick="addScannerRow()" class="px-2.5 py-1 rounded-lg bg-obsidian hover:bg-surfaceHover border border-borderSubtle text-emerald-300 text-[11px] font-bold">+ Add leg</button>
           </div>
         </div>
 
         <div class="flex gap-2"><button class="v29-btn" onclick="v29Browse()">+ Add leg from Data &amp; Plays</button><button class="v29-btn" onclick="v29Undo()">Undo removal</button></div><p id="scanner-empty" class="text-xs text-slate-400" aria-live="polite"></p><div id="scanner-rows-container" class="space-y-3"></div>
       </div>
 
-      <div class="px-4 sm:px-5 py-3.5 border-t border-borderSubtle bg-obsidian/95 backdrop-blur-xl flex items-center justify-between gap-2 shrink-0">
-        <button aria-label="Close dialog" onclick="closeScannerModal()" class="px-4 py-2.5 rounded-xl bg-surface hover:bg-surfaceHover border border-borderSubtle text-slate-300 text-xs font-bold">Cancel</button>
-        <button onclick="lockAndAddScannedParlay()" class="flex-1 sm:flex-none px-5 py-2.5 rounded-xl bg-gradient-to-r from-emerald-500 to-teal-400 hover:from-emerald-400 hover:to-teal-300 text-obsidian font-extrabold text-xs shadow-lg shadow-emerald-500/20 inline-flex items-center justify-center gap-1.5">
+      <div id="scanner-footer" class="px-4 sm:px-5 py-3.5 border-t border-borderSubtle bg-obsidian/95 backdrop-blur-xl flex items-center justify-between gap-2 shrink-0">
+        <button aria-label="Close dialog" onclick="closeScannerModal()" class="px-4 py-2.5 rounded-xl bg-surface hover:bg-surfaceHover border border-borderSubtle text-slate-300 text-xs font-bold">Close</button>
+        <button id="scanner-save" type="button" onclick="lockAndAddScannedParlay()" class="flex-1 sm:flex-none px-5 py-2.5 rounded-xl bg-gradient-to-r from-emerald-500 to-teal-400 hover:from-emerald-400 hover:to-teal-300 text-obsidian font-extrabold text-xs shadow-lg shadow-emerald-500/20 inline-flex items-center justify-center gap-1.5">
           <i data-lucide="lock" class="w-3.5 h-3.5"></i>
-          Confirm All Picks &amp; Analyze
+          Save to Saved Slips
         </button>
       </div>
     </div>
@@ -3731,8 +3726,8 @@ let ppSearchTimer;function ppSearchRender(){clearTimeout(ppSearchTimer);ppSearch
 
       if(popupCtx.scannerRowIdx==null && typeof pp95Trackable==='function' && !pp95Trackable(p,ev)){showToast('No verified upcoming sportsbook line','error');return;}
       if (popupCtx.scannerRowIdx != null && scannerRows[popupCtx.scannerRowIdx]) {
-        scannerRows[popupCtx.scannerRowIdx].playerName = p.name;
-        scannerRows[popupCtx.scannerRowIdx].betMade = `${ev.side === 'OVER' ? 'Over' : 'Under'} ${ev.line} ${popupCtx.period !== 'FULL' ? popupCtx.period + ' ' : ''}${ev.stat}`;
+        updateScannerRow(popupCtx.scannerRowIdx,'playerName',p.name);
+        updateScannerRow(popupCtx.scannerRowIdx,'betMade',`${ev.side === 'OVER' ? 'Over' : 'Under'} ${ev.line} ${popupCtx.period !== 'FULL' ? popupCtx.period + ' ' : ''}${ev.stat}`);
         renderScannerRows();
         closePlayerPopup();
         showToast(`Updated Leg #${popupCtx.scannerRowIdx + 1}`, 'success');
@@ -3755,8 +3750,7 @@ let ppSearchTimer;function ppSearchRender(){clearTimeout(ppSearchTimer);ppSearch
     function openScannerModal() {
       const m = document.getElementById('modal-scanner');
       m.classList.remove('hidden'); m.classList.add('flex');
-      if (!scannerRows.length) addScannerRow();
-      else renderScannerRows();
+      v29Close();renderScannerRows();
       refreshIcons();
     }
     function closeScannerModal() {
@@ -3770,17 +3764,18 @@ let ppSearchTimer;function ppSearchRender(){clearTimeout(ppSearchTimer);ppSearch
     function pp111AddPasted() {
       const input=document.getElementById('scanner-paste'), result=document.getElementById('scanner-paste-result');
       if(!input||!result)return;
-      const {rows,issues}=PP111.parsePaste(input.value,pp111Roster());
-      if(issues.length){result.textContent='Nothing added. Check pasted line numbers: '+issues.join(', ')+'.';return;}
+      const {rows,issues}=PP111.reviewPaste(input.value);
+      if(issues.length){result.textContent='Nothing added. Check the separator or remove wager/odds text on lines: '+issues.join(', ')+'.';return;}
       if(!rows.length){result.textContent='Paste one or more picks first.';return;}
       const existing=scannerRows.filter(r=>r.playerName||r.betMade);
       const keys=new Set(existing.map(r=>PP62ExtraRating.draftIdentity(r.playerName,r.betMade,r.verifiedEvent)));
       for(const r of rows){const key=PP62ExtraRating.draftIdentity(r.playerName,r.betMade);if(keys.has(key)){result.textContent='Nothing added. Duplicate pick: '+r.playerName+' | '+r.betMade;return;}keys.add(key);}
       scannerRows=[...existing,...rows];
-      input.value='';renderScannerRows();result.textContent=rows.length+' picks added. Review each side and line before saving.';
+      input.value='';renderScannerRows();result.textContent=rows.length+' picks added. Check flagged legs before saving.';
     }
     function clearScannerRows() {
-      scannerRows = [{ playerName: '', betMade: '' }];
+      if(scannerRows.some(r=>r.playerName.trim()||r.betMade.trim())&&!confirm('Clear this local draft?'))return;
+      scannerRows=[];v29Removed=null;document.getElementById('scanner-read-status').textContent='';
       renderScannerRows();
     }
 
@@ -3850,7 +3845,7 @@ let ppSearchTimer;function ppSearchRender(){clearTimeout(ppSearchTimer);ppSearch
       if(/^(?:to score an? |to score )?(?:anytime )?(?:td|touchdown)(?: scorer)?$/i.test(t))return {side:'OVER',line:.5,stat:'ANY_TD'};
       return null;
     }
-    function ppExtractRows(text, roster) { return PP111.parse(text, roster); }
+    function ppExtractRows(text, roster) { return PP111.parse(text, roster, true); }
     function evaluateScannerRow(row) {
       
       try{return pp48Evaluate(row)}catch(e){return null}
@@ -4258,44 +4253,66 @@ let ppSearchTimer;function ppSearchRender(){clearTimeout(ppSearchTimer);ppSearch
       const teams=games.flatMap(g=>[g.homeName,g.awayName,typeof g.home==='object'?g.home.name:g.home,typeof g.away==='object'?g.away.name:g.away,g.home?.abbr,g.away?.abbr,g.matchup]);
       return PP111.roster([...players,...teams,...(window.pp111ExtraRoster?.()||[])]);
     }
+    function pp111AmbiguousMilestone(row) {
+      const pick=PP111.clean(row.betMade);
+      return row.fromScreenshot&&(/^[0-9]+\+\s+/.test(pick)||/\s[0-9]+\+$/.test(pick))&&!PP111.thresholdPick(pick);
+    }
     function pp111Evaluate(row) {
-      if (!PP111.validName(row.playerName)||!PP111.pick(row.betMade)) return null;
+      if (pp111AmbiguousMilestone(row)||!PP111.validName(row.playerName)||!PP111.pick(row.betMade)) return null;
       return evaluateScannerRow(row);
     }
     function pp111Suggestions(row,i) {
       const query=row.playerName||row.ocrName||'';
       return PP111.suggestions(query,pp111Roster()).map(n=>`<button type="button" data-pp111-name="${esc(n)}" onclick="pp111Choose(${i},this.dataset.pp111Name)" class="v29-btn text-xs">${esc(n)}</button>`).join(' ');
     }
-    function pp111Status(row,i,ev) {
-      const issue=PP111.issue(row,ev,pp111Roster());
-      const badge=scannerRowPreview(ev) || (issue ? `<span class="text-xs text-amber-300">${esc(issue==='empty'?'':issue)}</span>` : `<span class="text-xs text-slate-400">N/A · ${esc(ev?.detail||'Player, game, or line not verified')}</span>`);
-      const manual='';
-      return badge+manual;
+    function pp111Review(row,ev) {
+      const name=row.playerName.trim(),pick=row.betMade.trim();
+      if(!name&&!pick)return '';
+      if(!name||!PP111.validName(name))return 'Check the player or team name.';
+      if(!pick)return 'Enter the market, side and line.';
+      if(pp111AmbiguousMilestone(row))return 'Confirm which side was selected on the screenshot.';
+      if(!ev&&!PP111.exact(name,pp111Roster()))return 'Player or team not verified.';
+      if(!PP111.pick(pick))return 'Check the market, side or line.';
+      if(!scannerRated(ev)||ev?.estimated===true||ev?.verified===false||/unverified|score.only estimate/i.test(ev?.detail||''))return ev?.detail||'No verified rating for this selection.';
+      return '';
     }
-    function updateScannerEmpty() {
-      const status=document.getElementById('scanner-empty');
-      if(!status)return;
-      const invalid=scannerRows.filter(r=>r.playerName||r.betMade).filter(r=>PP111.issue(r,pp111Evaluate(r),pp111Roster())).length;
-      status.textContent=invalid?`${invalid} selection(s) need name or line correction. Correct the fields or remove the row before locking.`:'Review all original selections before saving. Picks without a rating are saved as N/A.';
+    function pp111Status(row,i,ev,issue=pp111Review(row,ev)) {
+      if(issue)return `<span class="pp-scanner-flag">Needs review · ${esc(issue)} Saves as N/A.</span>`;
+      return scannerRowPreview(ev);
+    }
+    function updateScannerEmpty(flags=null) {
+      const rows=scannerRows.filter(r=>r.playerName.trim()||r.betMade.trim());
+      const status=document.getElementById('scanner-empty'),save=document.getElementById('scanner-save');
+      if(!status||!save)return;
+      const flagged=flags??rows.filter(r=>pp111Review(r,pp111Evaluate(r))).length;
+      const busy=window.pp47Scanning===true;
+      save.disabled=!rows.length||busy;
+      document.getElementById('scanner-draft-meta').hidden=!rows.length;
+      document.getElementById('scanner-step').textContent=rows.length?'1. Upload  →  2. Review  →  3. Save':'1. Upload a screenshot, paste picks, or add a leg';
+      document.getElementById('scanner-upload-label').textContent=rows.length?'Add another screenshot':'Upload screenshot';
+      status.textContent=rows.length?`${rows.length} ${rows.length===1?'leg':'legs'} · ${flagged?flagged+' need review; unresolved legs save as N/A.':'no legs flagged.'}`:'No picks yet. Your draft saves here as you edit.';
     }
     function updateScannerRow(i,field,val) {
       const row=scannerRows[i];if(!row||!['playerName','betMade'].includes(field))return;
       if(row[field]!==val){delete row.identityConfirmed;delete row.verifiedEvent;}
       row[field]=val;
-      const container=document.getElementById(`scanner-row-${i}`),ev=pp111Evaluate(row);
+      const container=document.getElementById(`scanner-row-${i}`),ev=pp111Evaluate(row),issue=pp111Review(row,ev);
       if(container){
-        const badge=document.getElementById(`scanner-row-badge-${i}`);if(badge)badge.innerHTML=pp111Status(row,i,ev);
-        const suggestions=document.getElementById(`scanner-suggestions-${i}`);if(suggestions)suggestions.innerHTML=pp111Suggestions(row,i);
-        container.dataset.rated=String(!!scannerRated(ev));
+        const sourceNode=document.getElementById(`scanner-source-${field==='playerName'?'name':'pick'}-${i}`);
+        if(sourceNode)sourceNode.hidden=(field==='playerName'?(row.sourceName??row.ocrName):(row.sourcePick??row.ocrPick))===val;
+        const badge=document.getElementById(`scanner-row-badge-${i}`);if(badge)badge.innerHTML=pp111Status(row,i,ev,issue);
+        const suggestions=document.getElementById(`scanner-suggestions-${i}`);if(suggestions)suggestions.innerHTML=issue?pp111Suggestions(row,i):'';
+        container.dataset.rated=String(!issue&&!!scannerRated(ev));container.dataset.needsReview=String(!!issue);
       }
       v29Save();updateScannerEmpty();
     }
     function pp111Choose(i,name){const row=scannerRows[i];if(!row||!PP111.exact(name,pp111Roster()))return;const input=document.getElementById(`scanner-name-${i}`);if(input)input.value=name;updateScannerRow(i,'playerName',name);}
     
     function pp111ClearHint(i){const row=scannerRows[i];if(!row)return;delete row.gameHint;delete row.verifiedEvent;delete row.identityConfirmed;renderScannerRows();}
-    function scannerRowContent(r,i,ev) {
-      const raw=r.fromScreenshot&&r.ocrName&&r.ocrName!==r.playerName?`<p class="text-xs text-slate-400">OCR read: ${esc(r.ocrName)} · confirm the correct name.</p>`:'';
-      const original=r.fromScreenshot&&r.ocrPick&&r.ocrPick!==r.betMade?`<p class="text-xs text-slate-400">Original OCR pick: ${esc(r.ocrPick)}</p>`:'';
+    function scannerRowContent(r,i,ev,issue) {
+      const sourceName=r.sourceName??r.ocrName,sourcePick=r.sourcePick??r.ocrPick;
+      const raw=sourceName?`<p id="scanner-source-name-${i}" ${sourceName===r.playerName?'hidden':''} class="text-xs text-slate-400">Source name: ${esc(sourceName)}</p>`:'';
+      const original=sourcePick?`<p id="scanner-source-pick-${i}" ${sourcePick===r.betMade?'hidden':''} class="text-xs text-slate-400">Source pick: ${esc(sourcePick)}</p>`:'';
       return `<div class="bg-obsidian/70 border border-borderSubtle rounded-xl p-3 space-y-2">
         <div class="grid grid-cols-1 sm:grid-cols-2 gap-2">
           <label class="text-[10px] font-bold text-slate-400">PLAYER / TEAM
@@ -4306,9 +4323,9 @@ let ppSearchTimer;function ppSearchRender(){clearTimeout(ppSearchTimer);ppSearch
           </label>
         </div>${raw}${original}
         ${r.gameHint?`<p class="text-xs text-slate-400">Game context: ${esc(r.gameHint.first)} / ${esc(r.gameHint.second)} <button type="button" class="v29-btn" onclick="pp111ClearHint(${i})">Clear context</button></p>`:''}
-        <div id="scanner-suggestions-${i}" class="flex flex-wrap gap-1" aria-label="Matching player or team suggestions">${pp111Suggestions(r,i)}</div>
+        <div id="scanner-suggestions-${i}" class="flex flex-wrap gap-1" aria-label="Matching player or team suggestions">${issue?pp111Suggestions(r,i):''}</div>
         <div class="flex items-center justify-between gap-2 pt-1 border-t border-borderSubtle/50">
-          <div id="scanner-row-badge-${i}" class="flex flex-wrap items-center gap-2 min-w-0" aria-live="polite">${pp111Status(r,i,ev)}</div>
+          <div id="scanner-row-badge-${i}" class="flex flex-wrap items-center gap-2 min-w-0" aria-live="polite">${pp111Status(r,i,ev,issue)}</div>
           <button type="button" onclick="v29Remove(${i})" class="text-[10px] font-bold text-rose-300 hover:text-rose-200">Remove</button>
         </div></div>`;
     }
@@ -4316,9 +4333,9 @@ let ppSearchTimer;function ppSearchRender(){clearTimeout(ppSearchTimer);ppSearch
       const host=document.getElementById('scanner-rows-container');if(!host)return;
       // Preserve focus and typed text when data refreshes during active review.
       const active=document.activeElement,focused=active?.id?.match(/^scanner-(name|pick)-(\d+)$/),selection=focused?[active.selectionStart,active.selectionEnd]:null;
-      host.innerHTML=scannerRows.map((row,i)=>{const ev=pp111Evaluate(row);return `<div id="scanner-row-${i}" data-rated="${!!scannerRated(ev)}">${scannerRowContent(row,i,ev)}</div>`;}).join('');
+      let flagCount=0;host.innerHTML=scannerRows.map((row,i)=>{const ev=pp111Evaluate(row),issue=pp111Review(row,ev);if(issue)flagCount++;return `<div id="scanner-row-${i}" data-rated="${!issue&&!!scannerRated(ev)}" data-needs-review="${!!issue}">${scannerRowContent(row,i,ev,issue)}</div>`;}).join('');
       if(focused&&selection){const input=document.getElementById(active.id);if(input){input.focus({preventScroll:true});try{input.setSelectionRange(...selection)}catch{}}}
-      v29Save();updateScannerEmpty();
+      v29Save();updateScannerEmpty(flagCount);
     }
 
     function preprocessSlipImage(file) {
@@ -4342,71 +4359,54 @@ let ppSearchTimer;function ppSearchRender(){clearTimeout(ppSearchTimer);ppSearch
     }
 
     async function handleScannerUpload(event) {
-      const file = event.target.files?.[0]; if (!file || window.pp47Scanning) return; if(file.size>15000000){showToast('Screenshot exceeds 15 MB. Crop and retry.','error');return;} window.pp47Scanning=true;
-      try { await ppLoadLibrary('Tesseract','https://cdn.jsdelivr.net/npm/tesseract.js@5.1.1/dist/tesseract.min.js'); } catch { showToast('OCR library did not load. Enter picks manually.', 'error'); window.pp47Scanning=false; event.target.value=''; return; }
+      const file=event.target.files?.[0];if(!file||window.pp47Scanning)return;
+      const readStatus=document.getElementById('scanner-read-status');
+      if(file.size>15000000){readStatus.textContent='Screenshot exceeds 15 MB. Crop it and retry, or paste your picks.';event.target.value='';return;}
+      window.pp47Scanning=true;updateScannerEmpty();readStatus.textContent='Reading screenshot on this device…';
+      const deadline=Date.now()+60000;
+      const bounded=async fn=>{
+        let timer;try{return await Promise.race([fn(),new Promise((_,reject)=>{timer=setTimeout(()=>reject(Error('OCR timed out')),Math.max(1,deadline-Date.now()));})]);}
+        finally{clearTimeout(timer);}
+      };
+      try{await bounded(()=>ppLoadLibrary('Tesseract','https://cdn.jsdelivr.net/npm/tesseract.js@5.1.1/dist/tesseract.min.js'));}
+      catch{window.pp47Scanning=false;readStatus.textContent='Image reader unavailable. Paste or add your picks instead.';updateScannerEmpty();event.target.value='';return;}
       const wrap = document.getElementById('scanner-progress-wrap');
       const lbl = document.getElementById('scanner-progress-label');
       wrap?.classList.remove('hidden');
       try {
         if (lbl) lbl.textContent = 'Enhancing screenshot contrast...';
-        const processed = await preprocessSlipImage(file);
+        const processed=await bounded(()=>preprocessSlipImage(file));
         if (lbl) lbl.textContent = 'Reading legs...';
         let ocrWorker; let parsed=[];
-        const deadline=Date.now()+60000;
-        const bounded=async fn=>{let t;try{return await Promise.race([fn(),new Promise((_,reject)=>{t=setTimeout(()=>reject(Error('OCR timed out')),Math.max(1,deadline-Date.now()))})])}finally{clearTimeout(t)}};
         try {
-          ocrWorker=await Tesseract.createWorker('eng',1,{logger:m=>{if(m.status==='recognizing text'){
+          ocrWorker=await bounded(()=>Tesseract.createWorker('eng',1,{logger:m=>{if(m.status==='recognizing text'){
             const pct=Math.round((m.progress||0)*100);const p=document.getElementById('scanner-progress-pct'),bar=document.getElementById('scanner-progress-bar');if(p)p.textContent=`${pct}%`;if(bar)bar.style.width=`${pct}%`;
-          }}});
+          }}}).then(worker=>{if(Date.now()>deadline){void worker.terminate();throw Error('OCR timed out');}return worker;}));
           // Sparse text mode handles separate ticket rows and avoids interpreting the entire ticket as a paragraph.
-          await ocrWorker.setParameters({tessedit_pageseg_mode:'11',preserve_interword_spaces:'1'});
+          await bounded(()=>ocrWorker.setParameters({tessedit_pageseg_mode:'11',preserve_interword_spaces:'1'}));
           const result=await bounded(()=>ocrWorker.recognize(processed));
-          const lines=PP111.ocrLines(result.data); 
+          const lines=PP111.ocrLines(result.data);
           const roster=pp111Roster();
           parsed=ppExtractRows(lines||result.data.text,roster);
-          // Headshots can dominate sparse OCR. Read the text column independently on dark tickets.
-          if(processed?.getContext&&Date.now()<deadline-12000&&(!parsed.length||parsed.some(row=>!PP111.exact(row.playerName,roster)))){
-            const w=processed.width,h=processed.height,cut=Math.floor(w*.155);
-            const pixels=processed.getContext('2d').getImageData(0,0,w,h).data;let dark=0,n=0;for(let i=0;i<pixels.length;i+=256){dark+=pixels[i]<100?1:0;n++;}
-            const column=document.createElement('canvas');column.width=w-cut;column.height=h;
-            const cx=column.getContext('2d');cx.filter=dark/n>.55?'invert(100%)':'none';cx.drawImage(processed,cut,0,w-cut,h,0,0,w-cut,h);
-            try{const second=await bounded(()=>ocrWorker.recognize(column));const retry=ppExtractRows(second.data.text,roster);parsed=PP111.mergeColumn(parsed,retry,roster);}catch{}
-          }
-          // Retry only name-region OCR; keep first-pass prop thresholds unchanged.
-          if(lines&&processed?.getContext&&Date.now()<deadline-3000){
-            if(lbl)lbl.textContent='Checking player names…';
-            await ocrWorker.setParameters({tessedit_pageseg_mode:'7',preserve_interword_spaces:'1'});
-            let attempts=0;
-            for(const row of parsed){
-              if(PP111.exact(row.playerName,roster)||attempts>=8||Date.now()>deadline-3000)continue;
-              const box=PP111.cropBox(row,lines,processed.width,processed.height);if(!box)continue;
-              attempts++;
-              const crop=document.createElement('canvas');crop.width=Math.round(box.width*2);crop.height=Math.round(box.height*2);
-              const ctx=crop.getContext('2d');const pixels=processed.getContext('2d').getImageData(box.x,box.y,box.width,box.height).data;let brightness=0,count=0;for(let j=0;j<pixels.length;j+=64){brightness+=pixels[j];count++;}ctx.filter=(brightness/Math.max(1,count)<128?'invert(100%) ':'')+'contrast(120%)';ctx.drawImage(processed,box.x,box.y,box.width,box.height,0,0,crop.width,crop.height);
-              try{const retry=await bounded(()=>ocrWorker.recognize(crop));const raw=PP111.clean(retry.data.text);row.ocrRetryName=raw;const name=PP111.recovered(raw,roster);if(name)row.playerName=name;else if(!row.playerName&&PP111.validName(raw))row.playerName=raw;}catch{break;}
-            }
-          }
-        } finally {if(ocrWorker)await ocrWorker.terminate();}
+        } finally {if(ocrWorker)void ocrWorker.terminate().catch(()=>{});}
         scannerRows = [...scannerRows.filter(r=>r.playerName||r.betMade),
-          ...parsed.map(row => ({...row,fromScreenshot:true}))];
+          ...parsed.map(row=>({...row,sourceName:row.ocrName,sourcePick:row.ocrPick,fromScreenshot:true}))];
         renderScannerRows();
-        showToast(parsed.length ? 'Review player names and exact picks before locking.' :
-          'No complete picks could be read from this screenshot.', 'info');
+        readStatus.textContent=parsed.length?`${parsed.length} legs read. Review the original selections before saving.`:'No picks could be read. Paste or add any missing legs.';
       } catch (err) {
-        showToast('Could not read that screenshot. Try a clearer image or enter rows manually.', 'error');
+        readStatus.textContent='Could not read that screenshot. Try a clearer image, paste picks, or add legs manually.';
       } finally {
         wrap?.classList.add('hidden');
-        event.target.value = ''; window.pp47Scanning=false;
+        event.target.value = ''; window.pp47Scanning=false;updateScannerEmpty();
       }
     }
 
     function lockAndAddScannedParlay() {
-      const invalid=scannerRows.filter(row=>row.playerName||row.betMade).find(row=>PP111.issue(row,pp111Evaluate(row),pp111Roster()));
-      if(invalid){showToast('Correct incomplete names or invalid selections before saving.','error');return;}
-      const valid = scannerRows.map(row => ({row,ev:pp111Evaluate(row)}))
-        .filter(entry => entry.row.playerName?.trim() && entry.row.betMade?.trim());
-      if(scannerRows.some(r=>!!r.playerName?.trim()!==!!r.betMade?.trim())){showToast('Complete or remove incomplete legs before saving','error');return;}
-      
+      if(window.pp47Scanning)return;
+      const valid=scannerRows.filter(r=>r.playerName.trim()||r.betMade.trim()).map(row=>{
+        const evaluated=pp111Evaluate(row),issue=pp111Review(row,evaluated);
+        return {row,ev:issue&&scannerRated(evaluated)?null:evaluated,issue};
+      });
       if (!valid.length) { showToast('No complete picks to save.', 'info'); return; }
       const rawKeys=valid.map(({row})=>PP62ExtraRating.draftIdentity(row.playerName,row.betMade,row.verifiedEvent));
       if(new Set(rawKeys).size!==rawKeys.length){showToast('Duplicate original selections detected. Remove duplicates before saving.','error');return;}
@@ -4417,19 +4417,20 @@ let ppSearchTimer;function ppSearchRender(){clearTimeout(ppSearchTimer);ppSearch
         id: uid('slip'),
         name: document.getElementById('scanner-slip-name')?.value.trim() || 'Scanned Parlay',
         createdAt: new Date().toISOString(),
-        stake: Math.max(0, Number(document.getElementById('scanner-stake')?.value) || 0),
-        accountType: document.getElementById('scanner-account-type')?.value || 'SHADOW',
+        stake:0,
+        accountType:'SHADOW',
         outcome: 'ACTIVE',
         legs: [],
       };
-      valid.forEach(({row:r,ev}) => {
+      valid.forEach(({row:r,ev,issue}) => {
+        const source={sourceName:r.sourceName??r.ocrName??r.playerName,sourcePick:r.sourcePick??r.ocrPick??r.betMade,enteredName:r.playerName};
         if (!scannerRated(ev) && ev?.kind==='PLAYER' && ev.player && Number.isFinite(ev.line)) {
           slip.legs.push({id:uid('leg'),type:'PLAYER',sport:ev.sport,playerId:ev.player.id,name:ev.name,team:ev.team,matchup:ev.matchup,market:ev.market,side:ev.side,line:ev.line,period:ev.period,predictionDate:liveData.date,predictionOpponent:ev.player.opp,originalPick:r.betMade,description:r.betMade,detail:ev.detail,hitProb:null,rating:'UNRATED',legOutcome:'PENDING'});
         } else if (!scannerRated(ev) && ev?.kind==='EXTRA' && ev.extraQuote) {
           slip.legs.push({id:uid('leg'),type:'MANUAL',sport:ev.sport,name:ev.name,matchup:ev.matchup,market:ev.market,side:ev.side,line:ev.line,originalPick:r.betMade,description:r.betMade,hitProb:null,rating:'UNRATED',period:'FULL',extraQuote:ev.extraQuote,legOutcome:'PENDING'});
         } else if (!scannerRated(ev)) {
-          const entered=ppParsePick(r.betMade);
-          slip.legs.push({id:uid('leg'),type:'MANUAL',name:r.playerName,description:r.betMade,originalPick:r.betMade,side:entered?.side??null,line:entered?.line??null,market:entered?.stat??null,detail:PP47.partial(r.betMade)?'Period-specific history or player identity unavailable':'Player or market not matched',hitProb:null,rating:'UNRATED',legOutcome:'PENDING',verification:'UNVERIFIED',sport:ev?.sport||null,matchup:ev?.matchup||null});
+          const entered=PP111.pick(r.betMade)&&!pp111AmbiguousMilestone(r)?ppParsePick(r.betMade):null;
+          slip.legs.push({id:uid('leg'),type:'MANUAL',name:r.playerName||'Unidentified selection',description:r.betMade,originalPick:r.betMade,side:entered?.side??null,line:entered?.line??null,market:entered?.stat??null,detail:PP47.partial(r.betMade)?'Period-specific history or player identity unavailable':(issue||'Player or market not matched'),hitProb:null,rating:'UNRATED',legOutcome:'PENDING',verification:'UNVERIFIED',sport:ev?.sport||null,matchup:ev?.matchup||null});
         } else if (ev && ev.kind === 'EXTRA') {
           slip.legs.push({id:uid('leg'),type:'MANUAL',sport:ev.sport,name:ev.name,matchup:ev.matchup,market:ev.market,side:ev.side,line:ev.line,originalPick:r.betMade,description:ev.description,hitProb:ev.hitProb,rating:ev.rating,period:'FULL',extraQuote:ev.extraQuote});
         } else if (ev && ['ATP','WTA'].includes(ev.sport)) {
@@ -4442,17 +4443,20 @@ let ppSearchTimer;function ppSearchRender(){clearTimeout(ppSearchTimer);ppSearch
           });
         } else if (ev && ev.kind === 'GAME') {
           const q=ev.auditQuote;
-          if(q)window.PP71Cloud?.record({id:PP62ExtraRating.identity(q),sport:q.key,market:q.market,
-            model:'core-game-line-v70',p:ev.hitProb/100,start:Date.parse(q.start),quote:q,price:q.price});
           slip.legs.push({
             id: uid('leg'), type: 'GAME', sport: ev.sport, name: ev.name, matchup: ev.matchup,
             market: ev.market, side: ev.side, line: ev.line, predictionDate:liveData.date,
             hitProb: ev.hitProb, winProb: ev.hitProb, rating: ev.rating, description: ev.description, auditQuote: q,
           });
         }
+        Object.assign(slip.legs[slip.legs.length-1],source);
       });
-      state.slips.push(slip); state.activeSlipId = slip.id; scannerRows=[]; v29Building=false; v29Save(); saveState(); closeScannerModal(); renderTracker(); switchTab('tracker');
-      showToast(`Locked & saved ${slip.legs.length} original legs to tracker.`, 'success');
+      state.slips.push(slip);state.activeSlipId=slip.id;saveState();
+      scannerRows=[];v29Building=false;v29Removed=null;
+      document.getElementById('scanner-slip-name').value='Scanned Parlay';
+      document.getElementById('scanner-read-status').textContent='';
+      v29Save();closeScannerModal();renderTracker();switchTab('tracker');
+      showToast(`Saved ${slip.legs.length} legs to Saved Slips as a $0 Shadow slip.`,'success');
     }
 
     // -------------------------------------------------------------------------
@@ -4885,7 +4889,7 @@ if(ppDB)ppDB.auth.getSession().then(r=>{if(r.data.session)ppCheck();}).catch(()=
 </style><script>
 function pp39Selectors(league){const groups={Basketball:{NBA:['NBA'],WNBA:['WNBA'],NCAAM:['NCAAM'],NCAAW:['NCAAW']},Football:{NFL:['NFL'],NCAAF:['NCAAF']},Baseball:{MLB:['MLB']},Hockey:{NHL:['NHL']},Tennis:{ATP:['ATP'],WTA:['WTA']},Soccer:{Men:['EPL','MLS','UCL','La Liga','Bundesliga','Serie A','Ligue 1','Europa League'],Women:['NWSL','WSL','Liga F','UWCL']},'Table Tennis':{'All matches':['Table Tennis']}};let sport=Object.keys(groups).find(s=>Object.values(groups[s]).some(a=>a.includes(league)))||'Basketball';let division=Object.keys(groups[sport]).find(d=>groups[sport][d].includes(league))||Object.keys(groups[sport])[0];const host=document.getElementById('v29-live-leagues');host.replaceChildren();function select(label,values,value,change){const l=document.createElement('label');l.textContent=label;const el=document.createElement('select');for(const v of values){const o=document.createElement('option');o.value=o.textContent=v;el.append(o)}el.value=value;el.onchange=()=>change(el.value);l.append(el);host.append(l)}select('Sport',Object.keys(groups),sport,s=>v29Live(Object.values(groups[s])[0][0]));if(sport!=='Table Tennis')select('League',Object.keys(groups[sport]),division,d=>v29Live(groups[sport][d][0]));if(groups[sport][division].length>1)select('Competition',groups[sport][division],league,c=>v29Live(c));}
 </script><script>
-let v29Building=false,v29Removed=null;function v29Save(){try{localStorage.setItem('pp29draft',JSON.stringify(scannerRows));localStorage.setItem('pp29building',JSON.stringify(v29Building))}catch(e){}const b=document.getElementById('v29-clip');if(b)b.textContent='Clipboard ('+scannerRows.filter(r=>r.playerName||r.betMade).length+')';}
+let v29Building=false,v29Removed=null;function v29Save(){try{localStorage.setItem('pp29draft',JSON.stringify(scannerRows));localStorage.setItem('pp29draftName',document.getElementById('scanner-slip-name')?.value||'');localStorage.setItem('pp29building',JSON.stringify(v29Building))}catch(e){}const n=scannerRows.filter(r=>r.playerName.trim()||r.betMade.trim()).length;const b=document.getElementById('v29-clip');if(b)b.textContent='Clipboard ('+n+')';const home=document.getElementById('scanner-home-action');if(home)home.textContent=n?`Continue draft (${n})`:'Upload or build a parlay';}
 function v29Cols(n){document.documentElement.style.setProperty('--v29-cols',n);try{localStorage.setItem('pp29cols',n)}catch(e){}}
 function v29Browse(){v29Building=true;v29Save();closeScannerModal();ppOpenPlays('props');}
 function v29Add(name,bet,quote,gameHint){
@@ -4900,7 +4904,8 @@ function v29Add(name,bet,quote,gameHint){
 }
 function v29Remove(i){v29Removed={i,row:scannerRows[i]};scannerRows.splice(i,1);v29Save();renderScannerRows();if(document.getElementById('v29-panel').style.display==='flex')v29Clipboard()}
 function v29Undo(){if(v29Removed){scannerRows.splice(v29Removed.i,0,v29Removed.row);v29Removed=null;v29Save();renderScannerRows();if(document.getElementById('v29-panel').style.display==='flex')v29Clipboard()}}
-function v29Close(){document.getElementById('v29-panel').style.display='none'}function v29Clipboard(){document.getElementById('v29-panel').style.display='flex';document.getElementById('v29-legs').innerHTML=scannerRows.map((r,i)=>r.playerName||r.betMade?`<div class="flex justify-between gap-2 py-3 border-b border-borderSubtle"><span>${esc(r.playerName)}<br>${esc(r.betMade)}<br><small>${scannerRated(evaluateScannerRow(r))?'Rated':'N/A'}</small></span><button class="v29-btn" onclick="v29Remove(${i})">Remove</button></div>`:'').join('')||'No draft picks';}
+function v29Close(){document.getElementById('v29-panel').style.display='none'}
+function v29Clipboard(){openScannerModal();}
 
 const v29Leagues={NBA:'basketball/nba',WNBA:'basketball/wnba',NFL:'football/nfl',NHL:'hockey/nhl',MLB:'baseball/mlb',NCAAM:'basketball/mens-college-basketball',NCAAW:'basketball/womens-college-basketball',NCAAF:'football/college-football',ATP:'tennis/atp',WTA:'tennis/wta',EPL:'soccer/eng.1',MLS:'soccer/usa.1',NWSL:'soccer/usa.nwsl',UCL:'soccer/uefa.champions',WSL:'soccer/eng.w.1','Table tennis':null};
 let pp94BoardAt=0;let v29League='NBA',v29Ticket=0,ppLiveAbort,ppLiveFilter='All games',ppLiveEvents=[],ppLiveDay='',ppLiveEventsLeague='',ppTennisTournaments=[];
@@ -5011,7 +5016,7 @@ const j=packet.payload;pp94BoardAt=packet.fetchedAt;pp36Retrieved=(packet.stale?
 }else{ppLiveEvents=j.events;ppTennisTournaments=[];}
 ppLiveDay=day;ppLiveEventsLeague=league;ppLiveRender();}catch(e){if(ticket===v29Ticket){if(ppLiveDay&&ppLiveEvents.length&&Date.now()-pp94BoardAt<900000){pp36Retrieved=pp36Retrieved.startsWith('Delayed')?pp36Retrieved:'Delayed · '+pp36Retrieved.toLowerCase();ppLiveRender();}else {ppLiveEvents=[];ppTennisTournaments=[];ppLiveDay='';host.textContent='Live scores unavailable. Feed coverage not verified; retrying while open.';}}}}
 
-document.addEventListener('DOMContentLoaded',()=>{try{scannerRows=JSON.parse(localStorage.getItem('pp29draft')||'[]');if(!Array.isArray(scannerRows))scannerRows=[];scannerRows=scannerRows.filter(r=>r&&typeof r.playerName==='string'&&typeof r.betMade==='string').map(r=>({...r,fromScreenshot:r.fromScreenshot??!!(r.playerName&&r.betMade)})).map(r=>r.fromScreenshot&&!PP111.validName(r.playerName)?{...r,ocrName:r.ocrName||r.playerName,playerName:'',identityConfirmed:false}:r);v29Building=JSON.parse(localStorage.getItem('pp29building')||'false');v29Cols(localStorage.getItem('pp29cols')==='5'?5:3)}catch(e){}v29Save();});
+document.addEventListener('DOMContentLoaded',()=>{try{scannerRows=JSON.parse(localStorage.getItem('pp29draft')||'[]');if(!Array.isArray(scannerRows))scannerRows=[];scannerRows=scannerRows.filter(r=>r&&typeof r.playerName==='string'&&typeof r.betMade==='string').map(r=>({...r,fromScreenshot:r.fromScreenshot??!!(r.playerName&&r.betMade)}));document.getElementById('scanner-slip-name').value=localStorage.getItem('pp29draftName')??'Scanned Parlay';v29Building=JSON.parse(localStorage.getItem('pp29building')||'false');v29Cols(localStorage.getItem('pp29cols')==='5'?5:3)}catch(e){}v29Save();});
 </script><style>#pp30-nav{position:fixed;bottom:12px;left:12px;z-index:90;display:flex;gap:6px}#pp30-dialog{background:#202020;color:#ededed;border:1px solid #404040;border-radius:16px;width:min(850px,94vw);max-height:85vh;padding:22px}#pp30-dialog::backdrop{background:#000b}.pp30-grid{display:grid;grid-template-columns:repeat(auto-fit,minmax(210px,1fr));gap:10px}.pp30-card{border:1px solid #404040;border-radius:10px;padding:14px}.pp30-muted{color:#aaa;font-size:13px}.pp30-card strong{color:#86efac}</style>
 <div id="pp30-nav"><button class="v29-btn" id="pp30-admin" hidden onclick="pp30Open('admin')">API Intelligence</button></div><dialog id="pp30-dialog"><button class="v29-btn" style="float:right" onclick="this.closest('dialog').close()">Close</button><h2 id="pp30-title"></h2><div id="pp30-content"></div></dialog>
 <script>
