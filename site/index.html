@@ -838,17 +838,24 @@ input,select,textarea { color-scheme:dark; }
           </div>
           <div>
             <label class="block text-[10px] font-bold uppercase text-slate-400 mb-1">Stake ($)</label>
-            <input id="scanner-stake" type="number" value="25" min="0" step="any" class="w-full bg-obsidian border border-borderSubtle rounded-xl px-3 py-2 text-xs font-mono font-bold text-emerald-400 outline-none" />
+            <input id="scanner-stake" type="number" value="0" min="0" step="any" class="w-full bg-obsidian border border-borderSubtle rounded-xl px-3 py-2 text-xs font-mono font-bold text-emerald-400 outline-none" />
           </div>
           <div>
             <label class="block text-[10px] font-bold uppercase text-slate-400 mb-1">Type</label>
             <select id="scanner-account-type" class="w-full bg-obsidian border border-borderSubtle rounded-xl px-2.5 py-2 text-xs font-bold text-slate-200 outline-none">
+              <option value="SHADOW" selected>Shadow / Unplaced</option>
               <option value="CONFIRMED">Confirmed Bet</option>
-              <option value="SHADOW">Shadow / Unplaced</option>
             </select>
           </div>
         </div>
 
+        <details class="bg-obsidian border border-borderSubtle rounded-xl p-3">
+          <summary class="cursor-pointer text-xs font-bold text-white">Paste multiple picks</summary>
+          <label for="scanner-paste" class="mt-2 block text-xs text-slate-300">One pick per line. Use Player | Pick, for example Khaman Maluach | NO on 10+ rebounds.</label>
+          <textarea id="scanner-paste" rows="4" class="mt-2 w-full bg-surface text-white p-2 rounded-lg" maxlength="25000"></textarea>
+          <button type="button" onclick="pp111AddPasted()" class="v29-btn mt-2">Add pasted picks for review</button>
+          <p id="scanner-paste-result" role="status" class="mt-2 text-xs text-slate-300"></p>
+        </details>
         <div class="flex items-center justify-between gap-2">
           <span class="text-[11px] font-extrabold uppercase tracking-wider text-cyan-300">Review picks</span>
           <div class="flex items-center gap-2">
@@ -3744,6 +3751,18 @@ let ppSearchTimer;function ppSearchRender(){clearTimeout(ppSearchTimer);ppSearch
       scannerRows.push({ playerName, betMade, fromScreenshot:false });
       renderScannerRows();
     }
+    function pp111AddPasted() {
+      const input=document.getElementById('scanner-paste'), result=document.getElementById('scanner-paste-result');
+      if(!input||!result)return;
+      const {rows,issues}=PP111.parsePaste(input.value,pp111Roster());
+      if(issues.length){result.textContent='Nothing added. Check pasted line numbers: '+issues.join(', ')+'.';return;}
+      if(!rows.length){result.textContent='Paste one or more picks first.';return;}
+      const existing=scannerRows.filter(r=>r.playerName||r.betMade);
+      const keys=new Set(existing.map(r=>PP62ExtraRating.draftIdentity(r.playerName,r.betMade,r.verifiedEvent)));
+      for(const r of rows){const key=PP62ExtraRating.draftIdentity(r.playerName,r.betMade);if(keys.has(key)){result.textContent='Nothing added. Duplicate pick: '+r.playerName+' | '+r.betMade;return;}keys.add(key);}
+      scannerRows=[...existing,...rows];
+      input.value='';renderScannerRows();result.textContent=rows.length+' picks added. Review each side and line before saving.';
+    }
     function clearScannerRows() {
       scannerRows = [{ playerName: '', betMade: '' }];
       renderScannerRows();
@@ -3804,6 +3823,7 @@ let ppSearchTimer;function ppSearchRender(){clearTimeout(ppSearchTimer);ppSearch
       t=t.replace(/\s+\(?[+-]\d{3,4}\)?$/,'').trim();
       const statOf=x=>{let st=normalizePropStatToken(x.replace(/\b(and|total|player|made)\b/gi,'').trim());if(sport==='NHL'&&st==='BLK')st='BLOCKS';return st;};
       if(/\b(1st|2nd|3rd|4th|first|second|third|fourth|quarter|half|period|1Q|2Q|3Q|4Q|1H|2H)\b/i.test(t))return null;
+      const threshold=PP111.thresholdPick(t);if(threshold)return {side:threshold.side,line:threshold.line,stat:statOf(threshold.statText)};
       let m=t.match(/^(over|under|more|less|o|u)\s*(-?\d+(?:\.\d+)?)\s+(.+)$/i);
       if(m)return {side:/^(over|more|o)$/i.test(m[1])?'OVER':'UNDER',line:+m[2],stat:statOf(m[3])};
       m=t.match(/^(.+?)\s+(over|under|more|less|o|u)\s*(-?\d+(?:\.\d+)?)$/i);
@@ -4232,7 +4252,7 @@ let ppSearchTimer;function ppSearchRender(){clearTimeout(ppSearchTimer);ppSearch
     }
     function pp111Status(row,i,ev) {
       const issue=PP111.issue(row,ev,pp111Roster());
-      const badge=scannerRowPreview(ev) || (issue ? `<span class="text-xs text-amber-300">${esc(issue==='empty'?'':issue)}</span>` : '<span class="text-xs text-slate-400" title="Rating unavailable">N/A</span>');
+      const badge=scannerRowPreview(ev) || (issue ? `<span class="text-xs text-amber-300">${esc(issue==='empty'?'':issue)}</span>` : `<span class="text-xs text-slate-400">N/A · ${esc(ev?.detail||'Player, game, or line not verified')}</span>`);
       const manual='';
       return badge+manual;
     }
@@ -4382,7 +4402,7 @@ let ppSearchTimer;function ppSearchRender(){clearTimeout(ppSearchTimer);ppSearch
         name: document.getElementById('scanner-slip-name')?.value.trim() || 'Scanned Parlay',
         createdAt: new Date().toISOString(),
         stake: Math.max(0, Number(document.getElementById('scanner-stake')?.value) || 0),
-        accountType: document.getElementById('scanner-account-type')?.value || 'CONFIRMED',
+        accountType: document.getElementById('scanner-account-type')?.value || 'SHADOW',
         outcome: 'ACTIVE',
         legs: [],
       };
@@ -4392,7 +4412,8 @@ let ppSearchTimer;function ppSearchRender(){clearTimeout(ppSearchTimer);ppSearch
         } else if (!scannerRated(ev) && ev?.kind==='EXTRA' && ev.extraQuote) {
           slip.legs.push({id:uid('leg'),type:'MANUAL',sport:ev.sport,name:ev.name,matchup:ev.matchup,market:ev.market,side:ev.side,line:ev.line,originalPick:r.betMade,description:r.betMade,hitProb:null,rating:'UNRATED',period:'FULL',extraQuote:ev.extraQuote,legOutcome:'PENDING'});
         } else if (!scannerRated(ev)) {
-          slip.legs.push({id:uid('leg'),type:'MANUAL',name:r.playerName,description:r.betMade,originalPick:r.betMade,detail:PP47.partial(r.betMade)?'Period-specific history or player identity unavailable':'Player or market not matched',hitProb:null,rating:'UNRATED',legOutcome:'PENDING',verification:'UNVERIFIED',sport:ev?.sport||null,matchup:ev?.matchup||null});
+          const entered=ppParsePick(r.betMade);
+          slip.legs.push({id:uid('leg'),type:'MANUAL',name:r.playerName,description:r.betMade,originalPick:r.betMade,side:entered?.side??null,line:entered?.line??null,market:entered?.stat??null,detail:PP47.partial(r.betMade)?'Period-specific history or player identity unavailable':'Player or market not matched',hitProb:null,rating:'UNRATED',legOutcome:'PENDING',verification:'UNVERIFIED',sport:ev?.sport||null,matchup:ev?.matchup||null});
         } else if (ev && ev.kind === 'EXTRA') {
           slip.legs.push({id:uid('leg'),type:'MANUAL',sport:ev.sport,name:ev.name,matchup:ev.matchup,market:ev.market,side:ev.side,line:ev.line,originalPick:r.betMade,description:ev.description,hitProb:ev.hitProb,rating:ev.rating,period:'FULL',extraQuote:ev.extraQuote});
         } else if (ev && ['ATP','WTA'].includes(ev.sport)) {
@@ -4731,7 +4752,10 @@ function papiDistributionV109(player,stat,line,side,period,status){
  let q=PP110.distribution(clean,stat,line,chosen,period,base.effStatus,game,now);
  const verified=period==='FULL'&&PP110.quoteValid(saved,line,liveData.date,now,Date.parse(game?.startsAt),q.side);
  if(customLine==null&&!verified){q.hit=null;q.rating='UNRATED';q.reason='No verified line or side price';}
- if(verified&&customLine==null){
+ // An exact verified main-line selection uses the same model whether entered or clicked.
+ const main=state.lines[player.id]?.[stat];
+ const enteredMatchesMain=Number.isFinite(line)&&!!game?.id&&String(main?.eventId)===String(game.id)&&main?.providerTimestampVerified===true&&PP110.quoteValid(main,line,liveData.date,now,Date.parse(game.startsAt),q.side);
+ if(verified&&(customLine==null||enteredMatchesMain)){
    if(stat==='AST')q=pp185LiveAssist(q,player,stat,line,period,game,now);
    if(stat==='PTS')q=pp146LivePoints(q,player,stat,line,period,game,now);
  }

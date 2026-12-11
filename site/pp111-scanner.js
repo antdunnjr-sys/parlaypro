@@ -12,9 +12,26 @@ const startOU=new RegExp('^'+direction+'\\s*[-−]?\\d+(?:\\.\\d+)?(?=\\s|[A-Za-
 const endOU=new RegExp('\\s+'+direction+'\\s*[-−]?\\d+(?:\\.\\d+)?$','i');
 const namedEvent=/^(?:to (?:record|get|score) (?:an? )?)?(?:(?:double|triple)[- ]double(?:\s+(?:yes|no))?|(?:anytime )?(?:td|touchdown)(?: scorer)?|moneyline|ml|to win|winner|nrfi|yrfi)$/i;
 const stripOdds=s=>clean(s).replace(/^(over|under|more|less)(?=[-−]?\d)/i,'$1 ').replace(/\s+\(?[+-]\d{3,5}\)?$/,'').replace(/(\d(?:\.\d+)?)(?=(?:pts|points|rebs?|rebounds|asts?|assists|yards|goals|shots|saves)\b)/gi,'$1 ').trim();
-function pick(s){s=stripOdds(s).replace(/[−–—]/g,'-');if(!s||meta(s))return false;if(namedEvent.test(s)||/^(?:(?:spread|puck line|run line|handicap|(?:game|set) (?:spread|handicap))\s*)?[+-]\d{1,2}(?:\.\d+)?$/i.test(s))return true;
+// Binary milestone contracts: YES on N+ is Over N-0.5; NO is Under.
+function thresholdPick(s){
+ const t=clean(s).replace(/[−–—]/g,'-');
+ const m=t.match(/^(yes|no)(?:\s+on)?\s*[:|·-]?\s+(\d{1,3})\+\s+(.+)$/i)||(()=>{const z=t.match(/^(\d{1,3})\+\s+(.+?)\s*[:|·-]\s*(yes|no)$/i);return z?[z[0],z[3],z[1],z[2]]:null;})();
+ if(!m||+m[2]<1||!stat.test(m[3])||/\b(?:yes|no|over|under|payout|stake)\b/i.test(m[3]))return null;
+ return {side:m[1].toUpperCase()==='YES'?'OVER':'UNDER',line:+m[2]-.5,statText:m[3]};
+}
+function parsePaste(text,entries=[]){
+ const names=roster(entries),rows=[],issues=[];
+ String(text??'').split(/\r?\n/).forEach((raw,i)=>{
+  const l=clean(raw);if(!l)return;
+  const j=l.indexOf('|');const n=j<0?'':clean(l.slice(0,j));const b=j<0?'':clean(l.slice(j+1));
+  if(b.includes('|')||!validName(n)||!pick(b)){issues.push(i+1);return;}
+  rows.push({playerName:exact(n,names)||n,betMade:b,ocrPick:b,fromScreenshot:false,pasted:true});
+ });
+ return {rows,issues};
+}
+function pick(s){s=stripOdds(s).replace(/[−–—]/g,'-');if(!s||meta(s))return false;if(thresholdPick(s))return true;if(namedEvent.test(s)||/^(?:(?:spread|puck line|run line|handicap|(?:game|set) (?:spread|handicap))\s*)?[+-]\d{1,2}(?:\.\d+)?$/i.test(s))return true;
  return (startOU.test(s)||endOU.test(s)||/^\d+\+\s+/.test(s)||/\s\d+\+$/.test(s))&&stat.test(s);}
-function pickStart(s){return startOU.test(s)||/^(?:(?:spread|puck line|run line|handicap|(?:game|set) (?:spread|handicap))\s*)?[+-]\d{1,2}(?:\.\d+)?$/i.test(s)||namedEvent.test(s)||/^\d+\+\s+/.test(s);}
+function pickStart(s){return !!thresholdPick(s)||startOU.test(s)||/^(?:(?:spread|puck line|run line|handicap|(?:game|set) (?:spread|handicap))\s*)?[+-]\d{1,2}(?:\.\d+)?$/i.test(s)||namedEvent.test(s)||/^\d+\+\s+/.test(s);}
 function validName(s){s=clean(s);if(!s||s.length>100||meta(s)||pick(s)||stat.test(s)&&!/[A-Z]/.test(s))return false;
  // Never accept symbol-heavy OCR fragments, currency, numeric-only rows or digit-only names.
  if(!/^[\p{L}\p{N} .’'\-@&]+$/u.test(s)||!/\p{L}{2}/u.test(s))return false;
@@ -32,10 +49,24 @@ function parse(input,entries=[]){const names=roster(entries);const lines=Array.i
   const h=l.match(/^([\p{L}\p{N} .’'\-]+?)\s+(@|at|vs\.?)\s+([\p{L}\p{N} .’'\-]+?)(?:\s+[·|]\s+(.+))?$/iu);
   if(h&&!pick(l)&&!stat.test(l)){hint={first:h[1],second:h[3],unordered:/^vs/i.test(h[2]),...(root.PP47?.gameTime?.(h[4])||{})};subject=l.split(/\s+[·|]\s+/)[0];subjectIndex=i;continue;}
   if(hint){const time=root.PP47?.gameTime?.(l);if(time&&Object.keys(time).length){Object.assign(hint,time);continue;}}
+  const followingSide=lines[i+1];
+  if(/^(yes|no)$/i.test(followingSide||'')&&thresholdPick(followingSide+' '+l)){emit(followingSide+' '+l,i);i++;continue;}
+  const binaryLine=l.match(/^(.+?)\s*[|·]\s*(.+)$/);
+  if(binaryLine&&validName(binaryLine[1])&&thresholdPick(binaryLine[2])){emit(binaryLine[2],i,binaryLine[1],i);continue;}
+  // A bare OCR YES/NO token must never silently be converted into an OVER milestone.
+  const binaryName=l.match(/^(yes|no)\s*[|·:\-]\s*(.+?)\s+(\d{1,3}\+\s+.+)$/i);
+  if(binaryName&&validName(binaryName[2])&&thresholdPick(binaryName[1]+' '+binaryName[3])){emit(binaryName[1]+' '+binaryName[3],i,binaryName[2],i);continue;}
+  if(/^(yes|no)$/i.test(l)){
+   if(i+1<lines.length&&thresholdPick(l+' '+lines[i+1])){emit(l+' '+lines[i+1],i+1);i++;continue;}
+   // Ambiguous fragments stay in review rather than pretending the side is YES.
+   fragment=null;subject='';subjectIndex=-1;continue;
+  }
   // Prefer a real roster prefix over guessing the boundary between a name and a selection.
   const prefix=[...names].sort((a,b)=>b.length-a.length).find(n=>l.toLowerCase().startsWith(n.toLowerCase()+' '));
   if(prefix){const tail=l.slice(prefix.length).trim();if(pick(tail)){emit(tail,i,prefix,i);continue;}if(stat.test(tail)||pickStart(tail)){fragment={text:tail,i,who:prefix,si:i};subject=prefix;subjectIndex=i;continue;}}
   if(pickStart(stripOdds(l))&&pick(l)){emit(l,i);continue;}
+  const inlineSide=l.match(/^(.+?)\s+((?:yes|no)(?:\s+on)?\s+\d{1,3}\+\s+.+)$/i);
+  if(inlineSide&&validName(inlineSide[1])&&thresholdPick(inlineSide[2])){emit(inlineSide[2],i,inlineSide[1],i);continue;}
   // Inline unknown or garbled player name: retain the exact market and require review of identity.
   const split=l.match(/\s+(?=(?:over|under|more(?: than)?|less(?: than)?|moneyline|to win|winner|spread|puck line|run line|handicap|\d+\+|[+-]\d{1,2}(?:\.\d+)?(?:\s|$)))/i);
   if(split&&split.index>0){const before=l.slice(0,split.index).trim(),after=l.slice(split.index).trim();if(pick(after)&&!stat.test(before)){emit(after,i,before,i);continue;}}
@@ -56,5 +87,5 @@ function mergeColumn(primary,retry,entries){
  const key=r=>norm(r.betMade);if(primary.length!==retry.length||primary.some((r,i)=>key(r)!==key(retry[i])))return primary;
  return primary.map((r,i)=>{const name=retry[i].playerName;if(exact(r.playerName,entries)||!validName(name)||(!exact(name,entries)&&name.split(/\s+/).length<2))return r;return {...r,playerName:exact(name,entries)||name,ocrRetryName:name};});
 }
-root.PP111={mergeColumn,ocrLines,clean,norm,meta,pick,validName,roster,exact,suggestions,parse,cropBox,recovered,issue};if(typeof module!=='undefined')module.exports=root.PP111;
+root.PP111={parsePaste,thresholdPick,mergeColumn,ocrLines,clean,norm,meta,pick,validName,roster,exact,suggestions,parse,cropBox,recovered,issue};if(typeof module!=='undefined')module.exports=root.PP111;
 })(typeof window==='undefined'?globalThis:window);
