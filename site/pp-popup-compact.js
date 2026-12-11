@@ -2,6 +2,24 @@
 (function(){
  'use strict';
  const modal=document.getElementById('modal-player-popup'),body=document.getElementById('pop-body'),original=renderPlayerPopup;
+ // Make the overflowing Details area the browser's native keyboard scroll target.
+ const panel=modal.firstElementChild;
+ const isCompact=()=>modal.classList.contains('pp-compact-prop-open');
+ const canScroll=()=>!!body.querySelector('.pp-compact-prop-disclosure[open]')&&body.scrollHeight>body.clientHeight+1;
+ const isControl=target=>{
+  const control=target instanceof Element&&target.closest('button,a,input,select,textarea,summary,label,[contenteditable],[role="button"],[role="slider"],[tabindex]:not(#pop-body)');
+  return !!control&&panel.contains(control);
+ };
+ panel.addEventListener('click',event=>{
+  if(!isCompact()||!canScroll()||isControl(event.target))return;
+  body.tabIndex=-1;
+  body.focus({preventScroll:true});
+ });
+ // If Overview already fits, these keys must not scroll the page behind it.
+ modal.addEventListener('keydown',event=>{
+  if(isCompact()&&!canScroll()&&!isControl(event.target)&&
+     !event.altKey&&!event.ctrlKey&&!event.metaKey&&['ArrowUp','ArrowDown','PageUp','PageDown','Home','End'].includes(event.key))event.preventDefault();
+ });
  const sheet=document.createElement('style');
  sheet.textContent=`
 #modal-player-popup.pp-compact-prop-open>div{width:min(100%,780px)!important;max-width:780px!important;height:auto!important;max-height:min(82dvh,690px)!important;border-radius:14px!important}
@@ -115,6 +133,7 @@
   const detail=body.querySelector(':scope>.pp81-detail'),title=detail?.querySelector(':scope>h2');
   const enabled=!!title&&popupCtx.scannerRowIdx==null&&popupCtx.activeTab!=='ALL';
   modal.classList.toggle('pp-compact-prop-open',enabled);
+  body.removeAttribute('tabindex');
   if(!enabled)return result;
   const duplicate=detail.firstElementChild,badge=duplicate.querySelector('.pp81-rating'),estimate=title.querySelector('span'),estimateLabel=title.nextElementSibling;
   const projection=detail.querySelector(':scope>.pp81-metrics');
