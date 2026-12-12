@@ -5245,7 +5245,7 @@ pp81Detail=function(p,ev,popup){
  const h=orig.apply(this,arguments);
  if(popup&&popupCtx.scannerRowIdx!=null)return h;
  const a=comparePoints(p,ev,Date.now());
- return a?h.replace('<div class="pp81-context">','<div class="pp81-context">'+a):h;
+ return a?h.replace('<div><strong>Biggest risk</strong>',a+'<div><strong>Biggest risk</strong>'):h;
 };
 })();
 
