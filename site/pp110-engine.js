@@ -36,22 +36,24 @@ function historicalProjection(player,stat,game,now=Date.now()){
  const role=!['DD','TD3','ANY_TD'].includes(stat)&&work&&usage.length>=5?Math.max(.85,Math.min(1.15,1+(recent/work-1)*5/13)):1;
  return round(logs.reduce((a,g,i)=>a+g[stat]*w[i],0)/total*role);
 }
-function distribution(player,stat,line,side,period,status,game,now=Date.now()){
+function distribution(player,stat,line,side,period,status,game,now=Date.now(),options=null){
  const p=profiles[player.sport];const requested=['OVER','UNDER'].includes(side)?side:null;const logs=history(player,stat,game,now);const n=logs.length;let selected=requested||'OVER';
  const empty=(reason)=>({n,ess:0,mu:null,sd:null,over:null,under:null,push:null,side:selected,hit:null,rating:'UNRATED',stress:[],work:null,confidence:'Insufficient Data',reason,model:'V110-'+(player.sport||'UNKNOWN')});
  if(!supported(player.sport,stat))return empty('Unsupported market');
  if(period!=='FULL'||!Number.isFinite(line)||!Number.isInteger(line*2)||side&&!requested||['DD','TD3','ANY_TD'].includes(stat)&&line!==.5)return empty('Unsupported period, side or threshold');
  if(!game?.id||!(Date.parse(game.startsAt)>now)||game.status&&game.status!=='pre'||/POSTPON|CANCEL|SUSPEND/i.test(game.statusName||''))return empty('Game not verified pregame');
  if(['OUT','DOUBTFUL','QUESTIONABLE'].includes(status))return empty('Player availability uncertain');
- if(n<p.min)return empty('Insufficient independent history ('+n+'/'+p.min+')');
+ const allowLimited=options?.allowLimitedNfl===true&&player.sport==='NFL'&&status==='ACTIVE';
+ if(!n||(!allowLimited&&n<p.min))return empty('Insufficient independent history ('+n+'/'+p.min+')');
  const vals=logs.map(g=>g[stat]);const yard=stat.includes('YDS')||stat==='RUSH_REC';if(vals.some(x=>!Number.isInteger(x)||!yard&&x<0))return empty('Invalid history values');
- const w=historyWeights(logs,player,p);const total=w.reduce((a,b)=>a+b,0);const ess=total*total/w.reduce((a,b)=>a+b*b,0);if(ess<5)return empty('Insufficient effective sample');
+ const w=historyWeights(logs,player,p);const total=w.reduce((a,b)=>a+b,0);const ess=total*total/w.reduce((a,b)=>a+b*b,0);if(ess<5&&!allowLimited)return empty('Insufficient effective sample');
+ const limited=n<p.min||ess<5;
  const weighted=a=>a.reduce((s,x,i)=>s+x*w[i],0)/total;const mu=weighted(vals),sd=Math.sqrt(weighted(vals.map(x=>(x-mu)**2)));
  const usage=logs.filter(g=>finite(g.USAGE)&&+g.USAGE>0).map(g=>+g.USAGE);const work=mean(usage),recent=mean(usage.slice(0,5));const binary=['DD','TD3','ANY_TD'].includes(stat);const role=!binary&&work&&usage.length>=5?Math.max(.85,Math.min(1.15,1+(recent/work-1)*5/13)):1;
  const bw=Math.max(yard?Math.max(1,Math.abs(mu)*.08):p.floor,sd*.5,sd/Math.sqrt(ess));
  const cdf=x=>{const t=1/(1+.2316419*Math.abs(x));const z=1-.3989422804*Math.exp(-x*x/2)*t*(.31938153+t*(-.356563782+t*(1.781477937+t*(-1.821255978+t*1.330274429))));return x>=0?z:1-z;};
  function probabilities(r){let o=0,u=0;for(let i=0;i<n;i++){const x=vals[i];if(binary){o+=w[i]*Number(x>line);u+=w[i]*Number(x<line);}else{const lo=Math.ceil(line)-.5,hi=Math.floor(line)+.5;u+=w[i]*(!yard&&lo<0?0:cdf((lo-x*r)/bw));o+=w[i]*(!yard&&hi<0?1:1-cdf((hi-x*r)/bw));}}o/=total;u/=total;const push=Math.max(0,1-o-u),a=ess/(ess+p.prior);o=a*o+(1-a)*(1-push)/2;u=a*u+(1-a)*(1-push)/2;return [100*o,100*u,100*push];}
- const [over,under,push]=probabilities(role);selected=requested||(over>=under?'OVER':'UNDER');const hit=round(selected==='OVER'?over:under);return {n,ess,mu:mu*role,sd,over,under,push,side:selected,hit,rating:grade(hit),stress:[.9,1,1.1].map(x=>probabilities(role*x)[selected==='OVER'?0:1]),work:work===null?null:work*role,confidence:(ess>=15?'Higher':ess>=8?'Moderate':'Limited')+' data support · '+n+' games · effective '+round(ess),reason:'Provisional sport policy; prospective calibration pending',model:'V110-'+player.sport+(binary?'-event-frequency':yard?'-yardage':'-count')};
+ const [over,under,push]=probabilities(role);selected=requested||(over>=under?'OVER':'UNDER');const hit=round(selected==='OVER'?over:under);return {n,ess,mu:mu*role,sd,over,under,push,side:selected,hit,rating:limited?'LIMITED DATA':grade(hit),stress:[.9,1,1.1].map(x=>probabilities(role*x)[selected==='OVER'?0:1]),work:work===null?null:work*role,confidence:(ess>=15?'Higher':ess>=8?'Moderate':'Limited')+' data support · '+n+' games · effective '+round(ess),reason:limited?'Provisional estimate from '+n+(n===1?' verified game':' verified games')+'; not a high-confidence rating':'Provisional sport policy; prospective calibration pending',model:(limited?'V110-LIMITED-':'V110-')+player.sport+(binary?'-event-frequency':yard?'-yardage':'-count')};
 }
 function normalize(v,model){const hit=Number.isFinite(v?.hitProb)&&v.hitProb>=0&&v.hitProb<=100?round(v.hitProb):null;return {...v,hitProb:hit,rating:grade(hit),modelVersion:model,validationStatus:'UNVALIDATED',detail:v?.detail||'Insufficient Data'};}
 function rateExtra(q,h,legacy,now=Date.now()) {const game=['h2h','spreads','totals'].includes(q?.market);const allowed=game||extra[q?.key]?.includes(q?.market);if(!allowed)return normalize({hitProb:null,detail:'Unsupported market: independent market-specific history unavailable'},'V110-EXTRA');if(!game&&(!h?.samples||new Set(h.samples.filter(s=>s.id&&finite(s.value)&&cutoff(s,now)).map(s=>s.id)).size<8))return normalize({hitProb:null,detail:'Insufficient Data: fewer than 8 independent results'},'V110-'+q.key);const clean=h?{...h,samples:(h.samples||[]).filter(s=>cutoff(s,now)&&String(s.id)!==String(q.event))}:h;return normalize(legacy(q,clean,now),'V110-'+q.key);}
