@@ -1,6 +1,6 @@
 <!DOCTYPE html>
 <html lang="en" class="dark">
-<head>
+<head><style>#pp31-nav [data-pp31-field][hidden]{display:none!important}</style>
   <meta charset="UTF-8" />
   <meta name="viewport" content="width=device-width, initial-scale=1.0, viewport-fit=cover" />
   <title>ParlayPulse — V94</title>
@@ -3122,9 +3122,13 @@ let ppSearchTimer;function ppSearchRender(){clearTimeout(ppSearchTimer);ppSearch
       const stats = SPORT_STATS[sport] || SPORT_STATS.NBA;
       const options = [`<option value="ALL">All Props</option>`, `<option value="BEST">Best Prop (Auto)</option>`]
         .concat(stats.map((st) => `<option value="${st}">${st} — ${STAT_LABELS[st] || st}</option>`));
-      sel.innerHTML = options.join('');
-      if (cur === 'ALL' || cur === 'BEST' || stats.includes(cur)) sel.value = cur;
-      else sel.value = 'ALL';
+      const markup = options.join('');
+      if (sel.dataset.ppOptionMarkup !== markup) {
+        sel.innerHTML = markup;
+        sel.dataset.ppOptionMarkup = markup;
+      }
+      const next = (cur === 'ALL' || cur === 'BEST' || stats.includes(cur)) ? cur : 'ALL';
+      if (sel.value !== next) sel.value = next;
     }
 
     const ppGameCardSnapshots=new Map();
@@ -5068,15 +5072,49 @@ function pp31Pick(l){pp31League=l;pp31Comp='All competitions';state.dataMatchup=
 function pp31Mode(m){state.ppPlayMode=pp31College(pp31League)?'games':m;saveState();renderDataDirectory()}
 function pp31Game(m){state.dataMatchup=m;renderDataDirectory()}
 function pp31Nav(){
- const root=document.getElementById('pp31-nav');root.replaceChildren();
+ const root=document.getElementById('pp31-nav');
  const group=Object.keys(pp31Groups).find(k=>pp31Groups[k].includes(pp31League))||'Basketball';
- const fields=document.createElement('div');fields.className='pp41-fields';root.append(fields);
- function field(label,items,value,fn){const wrap=document.createElement('label');wrap.textContent=label;const sel=document.createElement('select');for(const item of items)sel.add(new Option(item==='ALL'?'All games':item,item));sel.value=items.includes(value)?value:items[0];sel.onchange=()=>fn(sel.value);wrap.append(sel);fields.append(wrap)}
- fields.append(PP107.control(v=>{PP107.set(v);state.dataMatchup='ALL';renderDataDirectory()}));field('Sport',Object.keys(pp31Groups),group,g=>pp31Pick(pp31Groups[g][0]));field('League',pp31Groups[group],pp31League,pp31Pick);
+ // Retain the actual select nodes while live data or ratings redraw the cards.
+ let fields=root.querySelector('.pp41-fields'),bar=root.querySelector('.pp41-bar'),msg=root.querySelector('[data-pp31-empty]');
+ if(!fields){
+  fields=document.createElement('div');fields.className='pp41-fields';
+  msg=document.createElement('small');msg.dataset.pp31Empty='1';msg.textContent='No games in the current schedule.';
+  bar=document.createElement('div');bar.className='pp41-bar';root.append(fields,msg,bar);
+  const status=PP107.control(v=>{PP107.set(v);state.dataMatchup='ALL';renderDataDirectory()});
+  status.dataset.pp31Field='Game status';fields.append(status);
+ }
+ const status=fields.querySelector('[data-pp31-field="Game status"] select');
+ if(status.value!==PP107.get())status.value=PP107.get();
+ const visible=new Set(['Game status']);
+ function field(label,items,value,fn){
+  visible.add(label);
+  let wrap=fields.querySelector('[data-pp31-field="'+label+'"]');
+  if(!wrap){
+   wrap=document.createElement('label');wrap.textContent=label;wrap.dataset.pp31Field=label;
+   wrap.append(document.createElement('select'));fields.append(wrap);
+  }
+  const sel=wrap.querySelector('select');
+  const setOptions=()=>{
+   const key=JSON.stringify(items);
+   if(sel.dataset.pp31Options!==key){
+    sel.replaceChildren(...items.map(item=>new Option(item==='ALL'?'All games':item,item)));
+    sel.dataset.pp31Options=key;
+   }
+   const next=items.includes(value)?value:items[0];
+   if(sel.value!==next)sel.value=next;
+  };
+  // The availability list can change independently while its native picker is open.
+  if(label==='Available games'&&document.activeElement===sel){
+   sel.onblur=()=>{sel.onblur=null;setOptions()};
+  }else{sel.onblur=null;setOptions()}
+  sel.onchange=()=>{sel.onblur=null;fn(sel.value)};
+ }
+ field('Sport',Object.keys(pp31Groups),group,g=>pp31Pick(pp31Groups[g][0]));field('League',pp31Groups[group],pp31League,pp31Pick);
  if(group==='Soccer'){const opts=['All competitions',...PP62Extra.competitions(pp31League).map(c=>c.name)];field('Competition',opts,pp31Comp,x=>{pp31Comp=x;renderDataDirectory()})}
  const games=pp31League==='NCAAM'?liveData.ncaamGames:pp31League==='NCAAF'?liveData.ncaafGames:pp31Supported.includes(pp31League)?liveData[pp31League]?.games:[];const names=(games||[]).filter(g=>PP107.accepts(g,PP107.get())).map(g=>g.matchup||`${g.away?.abbr} @ ${g.home?.abbr}`);if(pp31Supported.includes(pp31League))field('Available games',['ALL',...new Set(names)],state.dataMatchup,pp31Game);
- if(pp31Supported.includes(pp31League)&&!names.length){const msg=document.createElement('small');msg.textContent='No games in the current schedule.';root.append(msg)}
- const bar=document.createElement('div');bar.className='pp41-bar';root.append(bar);
+ for(const node of fields.children)node.hidden=!visible.has(node.dataset.pp31Field);
+ msg.hidden=!pp31Supported.includes(pp31League)||names.length>0;
+ bar.replaceChildren();
  function toggle(items,value,fn,label){const d=document.createElement('div');d.className='pp31-strip';d.setAttribute('role','group');d.setAttribute('aria-label',label);for(const item of items){const b=document.createElement('button');b.type='button';b.textContent=item;b.setAttribute('aria-pressed',String(item===value));b.onclick=()=>fn(item);d.append(b)}bar.append(d)}
  toggle(pp31College(pp31League)?['Game Lines']:['Player Props','Game Lines'],state.ppPlayMode==='games'?'Game Lines':'Player Props',x=>pp31Mode(x==='Game Lines'?'games':'props'),'Market type');if(!pp31College(pp31League)&&state.ppPlayMode!=='games')toggle(['3','5'],localStorage.getItem('pp29cols')||'3',x=>{v29Cols(Number(x));pp31Nav()},'Cards per row');
 }
