@@ -170,16 +170,83 @@ function pp90OpenAltLine(button){
  }
  openPlayerPopup(id,stat,side,null,line);
 }
+// Use the same unpriced full-game thresholds already offered in player detail (-1/+1/+2).
+// Keep these model estimates separate from the verified-book section.
+const pp90ModelAltCache=new Map();
+let pp90ModelAltEpoch='';
+function pp90ModelAltLines(){
+ const sport=pp31League,bucket=liveData[sport],now=Date.now();
+ const epoch=JSON.stringify([liveData.date,typeof ppDataRevision==='number'?ppDataRevision:0,Math.floor(now/60000)]);
+ if(epoch!==pp90ModelAltEpoch){pp90ModelAltEpoch=epoch;pp90ModelAltCache.clear();}
+ const search=normalizeText(document.getElementById('data-search')?.value?.trim()||'');
+ const stat=document.getElementById('data-stat-filter')?.value||'ALL',rating=document.getElementById('data-rating-filter')?.value||'ALL';
+ const injury=state.dataInjuryFilter||'ALL',direction=state.ppDirection||'ALL';
+ const best=new Map();
+ for(const p of bucket?.players||[]){
+  if(p.sport!==sport||!pp90Accept(p)||pp91Status(p)!=='upcoming'||(state.dataMatchup!=='ALL'&&state.dataMatchup!==p.matchup)||
+     (search&&!normalizeText([p.name,p.team,p.pos,p.matchup].join(' ')).includes(search)))continue;
+  const availability=getEffectiveStatus(p);
+  if(['OUT','DOUBTFUL','QUESTIONABLE'].includes(availability))continue;
+  const g=pp96Game(p);
+  if(!g?.id||!(Date.parse(g.startsAt)>now))continue;
+  for(const [market,anchor] of Object.entries(state.lines[p.id]||{})){
+   if(!PP110.supported(sport,market)||(!['ALL','BEST'].includes(stat)&&market!==stat)||
+      !Number.isFinite(anchor.line)||String(anchor.eventId)!==String(g.id))continue;
+   for(const side of ['OVER','UNDER']){
+    if(direction!=='ALL'&&direction!==side)continue;
+    const base=evaluatePlayerProp(p,market,null,side,'FULL');
+    if(!pp91Rated(p,base)||base.period!=='FULL'||base.line!==anchor.line||base.side!==side)continue;
+    for(const offset of [-1,1,2]){
+     const line=base.line+offset;
+     if(line<0||!Number.isInteger(line*2)||pp110ExactQuote(p,market,line,side,g,now))continue;
+     const key=JSON.stringify([String(p.id),market,line,side]);
+     const cacheKey=JSON.stringify([sport,g.id,key,availability,anchor.line,anchor.updatedAt]);
+     if(!pp90ModelAltCache.has(cacheKey))pp90ModelAltCache.set(cacheKey,evaluatePlayerProp(p,market,line,side,'FULL'));
+     const ev=pp90ModelAltCache.get(cacheKey);
+     if(!Number.isFinite(ev.hitProb)||ev.hitProb<0||ev.hitProb>100||!ev.rating||ev.rating==='UNRATED'||
+        ev.side!==side||ev.line!==line||(rating!=='ALL'&&ev.rating!==rating)||
+        (injury==='BOOSTED'&&!(ev.tmDelta>=.3))||(injury==='HEALTHY'&&ev.effStatus!=='ACTIVE'))continue;
+     const group=JSON.stringify([String(p.id),stat==='BEST'?'BEST':market,side]),old=best.get(group);
+     if(!old||ev.hitProb>old.ev.hitProb||ev.hitProb===old.ev.hitProb&&Math.abs(offset)<old.distance)
+      best.set(group,{p,ev,key,distance:Math.abs(offset)});
+    }
+   }
+  }
+ }
+ return [...best.values()].sort((a,b)=>b.ev.hitProb-a.ev.hitProb||a.distance-b.distance||a.p.name.localeCompare(b.p.name)||a.key.localeCompare(b.key));
+}
+function pp90OpenModelAlt(button){
+ const [id,stat,line,side]=JSON.parse(button.dataset.modelAlt);
+ const p=findProPlayerById(id),g=p&&pp96Game(p);
+ if(!p||pp91Status(p)!=='upcoming'||!(Date.parse(g?.startsAt)>Date.now())||
+    pp110ExactQuote(p,stat,line,side,g)||!pp90ModelAltLines().some(x=>x.key===button.dataset.modelAlt)){
+  showToast('This model estimate is no longer on this board.','error');renderDataDirectory();return;
+ }
+ openPlayerPopup(id,stat,side,null,line);
+}
+function pp90ModelAltHtml(limit){
+ const rows=pp90ModelAltLines();
+ const title='<div class="pp90-group"><h3>Model-rated alternate lines</h3><p class="pp81-muted">Estimates from player cards. No verified sportsbook price or availability.</p></div>';
+ return title+(rows.length?rows.slice(0,limit).map(({p,ev,key})=>`
+  <button type="button" class="pp81-row pp90-card" data-model-alt="${esc(key)}" onclick="pp90OpenModelAlt(this)">
+   <span class="pp90-head">${pp81Photo(p)}<span class="pp90-name"><strong>${esc(p.name)}</strong><small>${esc(p.matchup||'')} · ${esc(p.tip||'')}</small></span>${pp81Rating(ev)}</span>
+   <span class="pp90-market"><span><strong>${esc(ev.side+' '+ev.line)}</strong><small>${esc(pp89Label(ev.stat))} · Model alt</small></span><span>${pp81Pct(ev.hitProb)} estimated</span></span>
+   <span class="pp90-foot"><small>Model estimate · no verified price</small><span>Full analysis ↗</span></span>
+  </button>`).join(''):'<p class="pp90-group pp81-muted">No rated model thresholds match these filters.</p>')+
+ (rows.length>limit?`<button type="button" class="glass-card p-4" onclick="window.pp112Page.limit+=60;renderDataDirectory()">Show more model estimates (${limit} of ${rows.length})</button>`:'');
+}
+
 function pp90RenderBestAltLines(){
  const rows=pp90BestAltLines(),limit=window.pp112Page?.limit||60;
- const lead='<div class="pp90-group"><h3>Best Alt Lines</h3><p class="pp81-muted">Verified pregame alternate quotes already in the sportsbook snapshot. Ranked by estimated hit probability, not payout or value. Best line per player, market and side.</p></div>';
+ const lead='<div class="pp90-group"><h3>Best Alt Lines</h3><p class="pp81-muted">Verified sportsbook offers and model-only estimates are listed separately. Ranked by estimated hit probability, not payout or value.</p></div>';
  pp81Grid.innerHTML=lead+(rows.length?rows.slice(0,limit).map(({p,ev,q,side,price,evKey})=>`
   <button type="button" class="pp81-row pp90-card" data-alt-pick="${esc(evKey)}" data-alt-source="${esc(pp90AltSource({q,price}))}" onclick="pp90OpenAltLine(this)">
    <span class="pp90-head">${pp81Photo(p)}<span class="pp90-name"><strong>${esc(p.name)}</strong><small>${esc(p.matchup||'')} · ${esc(p.tip||'')}</small></span>${pp81Rating(ev)}</span>
    <span class="pp90-market"><span><strong>${esc(side+' '+ev.line)}</strong><small>${esc(pp89Label(ev.stat))} · Alternate</small></span><span>${pp81Pct(ev.hitProb)} estimated<small>${esc((price>0?'+':'')+String(price))}</small></span></span>
    <span class="pp90-foot"><small>${esc(q.book)} · ${esc(new Date(q.bookAt).toLocaleString())}</small><span>Full analysis ↗</span></span>
-  </button>`).join(''):'<p class="pp90-group pp81-muted">No verified, rated alternate lines match these filters in the current snapshot. Main lines and hypothetical thresholds aren’t included.</p>');
+  </button>`).join(''):'<p class="pp90-group pp81-muted">No verified sportsbook alternates match these filters in the current snapshot.</p>');
  if(rows.length>limit)pp81Grid.insertAdjacentHTML('beforeend',`<button type="button" class="glass-card p-4" onclick="window.pp112Page.limit+=60;renderDataDirectory()">Show more (${limit} of ${rows.length})</button>`);
+ pp81Grid.insertAdjacentHTML('beforeend',pp90ModelAltHtml(limit));
 }
 
 const pp90Render=renderDataDirectory;renderDataDirectory=function(){pp90Render();pp96Save();pp90Controls.hidden=pp81Split.hidden;if(!pp81Split.hidden&&pp90Group==='best-alt')pp90RenderBestAltLines()};pp90Controls.hidden=pp81Split.hidden;
