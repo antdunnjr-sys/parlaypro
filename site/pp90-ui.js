@@ -67,7 +67,9 @@ function ppTrialProbability(p,ev,game,main,slates=ppTrialSlates,now=Date.now()){
  for(const s of slates){
   if(s.sport!==p.sport||s.market!==ev.stat||(s.sport==='NFL'&&!/^(RB|HB|FB)$/i.test(String(p.pos||''))))continue;
   const row=Object.hasOwn(s.games||{},String(game.id))?s.games[String(game.id)]:null, when=Date.parse(s.generatedAt);
-  const r=Object.hasOwn(row?.players||{},String(p.id))?row.players[String(p.id)]:null, team=normalizeTeam(p.team);
+  const cardId=String(p.id??''), sportPrefix=String(p.sport??'').toLowerCase()+'-', espnId=String(p.espnId??(cardId.startsWith(sportPrefix)?cardId.slice(sportPrefix.length):cardId));
+  if(!/^\d{1,12}$/.test(espnId)||(cardId!==espnId&&cardId!==sportPrefix+espnId))continue;
+  const r=Object.hasOwn(row?.players||{},espnId)?row.players[espnId]:null, team=normalizeTeam(p.team);
   const modelObserved=Date.parse(r?.observedAt||s.generatedAt);
   if(!row||!r||Date.parse(row.tip)!==tip||!(when<=now&&when<tip&&modelObserved<=when)||
      normalizeTeam(r.team)!==team||![normalizeTeam(row.home),normalizeTeam(row.away)].includes(team))continue;
