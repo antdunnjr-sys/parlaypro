@@ -2727,6 +2727,15 @@ let ppSearchTimer;function ppSearchRender(){clearTimeout(ppSearchTimer);ppSearch
     const ppNbaProviderPropAliases=Object.freeze({player_three_pointers:'3PM',player_threes_made:'3PM',player_pra:'PRA',
       player_pts_reb_ast:'PRA',player_pts_rebs_asts:'PRA',player_pts_rebs:'PR',player_points_and_rebounds:'PR',
       player_pts_asts:'PA',player_points_and_assists:'PA',player_rebs_asts:'RA',player_rebounds_and_assists:'RA'});
+    // Alternate market keys are separate from main markets, even without a row flag.
+    const ppAltMarketAliases=Object.freeze({player_rec_yds:'player_reception_yds',player_rush_rec_yds:'player_rush_reception_yds'});
+    function ppSavedMarketKey(raw,sport){
+      const key=String(raw||'');
+      const alternate=/^player_[a-z0-9_]+_alternate$/.test(key);
+      if(!alternate)return {key,alternate};
+      const base=key.slice(0,-10);
+      return {key:sport==='NHL'&&base==='player_blocks'?'player_blocked_shots':sport==='NFL'&&Object.hasOwn(ppAltMarketAliases,base)?ppAltMarketAliases[base]:base,alternate};
+    }
     async function ppReadSavedLines(sport,games,players,map,store,signal){
       const endpoint='https://kwbvjtifadalztgaylcv.supabase.co/functions/v1/odds-cache';
       const headers={'Content-Type':'application/json','apikey':'sb_publishable_y-e3XLuMMiYIxI_fGPxFmw_LioA9jLM'};
@@ -2761,12 +2770,14 @@ let ppSearchTimer;function ppSearchRender(){clearTimeout(ppSearchTimer);ppSearch
           for(const x of list){
             if(String(x.period).toUpperCase()!=='FULL'||['prizepicks','underdog','sleeper','betr','pick6'].includes(String(x.bookmaker).toLowerCase()))continue;
             const name=x.player_name||x.player;const label=norm(x.market);const aliases={anytimetds:'ANY_TD',anytimetouchdowns:'ANY_TD',anytimetouchdownscorer:'ANY_TD',anytimetouchdown:'ANY_TD',passcompletions:'COMP',completions:'COMP',passingtds:'PASS_TD',rushingandreceivingyards:'RUSH_REC',rushreceivingyards:'RUSH_REC'};
-            const stat=(sport==='NHL'&&x.market_key==='player_assists'?'AST':map[x.market_key])||(sport==='NHL'&&label==='blocks'?'BLOCKS':statMap[label])||(sport==='NBA'&&Object.hasOwn(ppNbaProviderPropAliases,x.market_key)?ppNbaProviderPropAliases[x.market_key]:null)||aliases[label]||(sport==='NFL'&&label.endsWith('toscoreatouchdown')?'ANY_TD':null);
+            const {key,alternate}=ppSavedMarketKey(x.market_key,sport);
+            const keyedStat=(sport==='NHL'&&key==='player_assists'?'AST':map[key])||(sport==='NBA'&&Object.hasOwn(ppNbaProviderPropAliases,key)?ppNbaProviderPropAliases[key]:null);
+            const stat=alternate?keyedStat:(sport==='NHL'&&key==='player_assists'?'AST':map[key])||(sport==='NHL'&&label==='blocks'?'BLOCKS':statMap[label])||(sport==='NBA'&&Object.hasOwn(ppNbaProviderPropAliases,key)?ppNbaProviderPropAliases[key]:null)||aliases[label]||(sport==='NFL'&&label.endsWith('toscoreatouchdown')?'ANY_TD':null);
             let g=x.commence_time?findGame(x.home_team,x.away_team,x.commence_time):null;
             if(!x.commence_time&&x.game_date===liveData.date){const gs=games.filter(g=>team(g.homeName,x.home_team)&&team(g.awayName,x.away_team) );if(gs.length===1)g=gs[0];}
             // Missing main-line flags are not proof of a main line. Require explicit main or corroboration by another book below.
             const explicit=x.is_main===true||x.is_main_line===true;
-            add(g,name,stat,x.line,x.bookmaker,x.over_price??x.over_odds??x.over?.price,x.under_price??x.under_odds??x.under?.price,at,x.last_update??x.updated_at,explicit,x.is_alternate===true||x.is_main===false||x.is_main_line===false);
+            add(g,name,stat,x.line,x.bookmaker,x.over_price??x.over_odds??x.over?.price,x.under_price??x.under_odds??x.under?.price,at,x.last_update??x.updated_at,explicit,alternate||x.is_alternate===true||x.is_main===false||x.is_main_line===false);
           }
         }else if(u.hostname==='api.sportsgameodds.com'){
           for(const e of body.data||[]){if(!e.status?.startsAt||getLocalDateKey(new Date(e.status.startsAt))!==liveData.date)continue;const g=findGame(e.teams?.home?.names?.long,e.teams?.away?.names?.long,e.status.startsAt);for(const o of Object.values(e.odds||{})){if(o.periodID!=='game'||o.betTypeID!=='ou'||o.sideID!=='over'||!o.playerID)continue;const ep=e.players?.[o.playerID];const name=ep?.name||ep?.names?.display||(typeof o.marketName==='string'&&o.marketName.endsWith(' Over/Under')?o.marketName.slice(0,-11).replace(/\s+(?:Assists|Points|Rebounds|Goals|Shots on Goal|Saves|Blocked Shots|Passing Yards|Rushing Yards|Receiving Yards|Receptions|Passing Touchdowns|Passing Completions)$/i,''):null);if(typeof name!=='string')continue;const opp=e.odds?.[o.opposingOddID];for(const [book,v] of Object.entries(o.byBookmaker||{})){const under=opp?.byBookmaker?.[book];if(!v.available||!under?.available||v.overUnder==null||Number(v.overUnder)!==Number(under.overUnder))continue;add(g,name,(sport==='NHL'&&norm(o.statID)==='blocks'?'BLOCKS':statMap[norm(o.statID)]),v.overUnder,book,v.odds,under.odds,at,v.lastUpdatedAt,true,v.isAlternate===true||under.isAlternate===true);}}}
