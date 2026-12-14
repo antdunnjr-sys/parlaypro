@@ -22,7 +22,7 @@
   }
   function scoreMatch(cat,x,tour,m){
     const names=m?.names?.map(scoreNorm)||[], sides=[scoreNorm(x.left),scoreNorm(x.right)];
-    const ts=Date.parse(m?.date),cutoff=Date.parse(x.cutoff), title=scoreNorm(m?.tournament);
+    const ts=Date.parse(m?.date),cutoff=Date.parse(x.cutoff||({nonthaburi:'2026-12-14T03:00:00Z',guanzate:'2026-12-14T09:00:00Z',blumenau:'2026-12-14T14:00:00Z','la-paz':'2026-12-14T15:00:00Z',limoges:'2026-12-14T09:00:00Z'}[cat.key])), title=scoreNorm(m?.tournament);
     if(m?.tour!==tour||m?.source!=='ESPN'||m?.doubles!==false||names.length!==2||
        !sides[0]||!sides[1]||sides[0]===sides[1]||!sides.every(s=>names.includes(s))||
        !Number.isFinite(ts)||!Number.isFinite(cutoff)||ts<cutoff-12*3600000||ts>cutoff+18*3600000)return false;
@@ -53,7 +53,7 @@
     document.querySelector('#pp43-matchup-details')?.close();
     const dialog=el('dialog');dialog.id='pp43-matchup-details';
     dialog.setAttribute('aria-labelledby','pp43-matchup-title');
-    dialog.style.cssText='color:#f0f5f1;background:#151d18;border:1px solid #516456;border-radius:14px;margin:auto;padding:16px;width:min(92vw,560px);max-height:85dvh;overflow:auto';
+    dialog.style.cssText='color:#f0f5f1;background:var(--pp-panel,#202020);border:1px solid var(--pp-line,#414141);border-radius:14px;margin:auto;padding:16px;width:min(92vw,560px);max-height:85dvh;overflow:auto';
     const close=el('button','Close');close.type='button';close.className='v29-btn';close.style.float='right';close.onclick=()=>dialog.close();
     const title=el('h2',x.left+' vs '+x.right);title.id='pp43-matchup-title';title.style.cssText='font-size:19px;font-weight:700;margin:0 70px 6px 0';
     const context=el('p',[cat.title,cat.surface,x.round,x.when].filter(Boolean).join(' · '));context.style.cssText='font-size:13px;color:#bbc7bf';
@@ -76,7 +76,7 @@
     const pct=n=>Math.round(n*100)+'%';
     [x.left,x.right].forEach((name,index)=>{
       const v=Object.hasOwn(profiles,cat.key+'|'+name)?profiles[cat.key+'|'+name]:{};
-      const player=el('section');player.style.cssText='padding:10px;border:1px solid #3c5042;border-radius:8px;background:#17231b';
+      const player=el('section');player.style.cssText='padding:10px;border:1px solid var(--pp-line,#414141);border-radius:8px;background:#ffffff08';
       const personal=el('h4',name);personal.style.fontWeight='700';player.append(personal);
       player.append(el('p',v.matches?('12-month record through Dec 8 on '+cat.surface+': '+v.wins+'–'+(v.matches-v.wins)+' W–L'):'Same-surface record unavailable'));
       if(Number.isInteger(x.support?.[index]))player.append(el('p','Recent match history: '+x.support[index]+' matches'));
@@ -98,73 +98,246 @@
     document.body.append(dialog);dialog.showModal();close.focus();
     return {x,dialog,live};
   }
-  function showDatedPilot(outer,tour,signal) {
-    const cats=pilotCats(tour);
-    const box=el('section');box.className='pp43-pilot';box.style.cssText='margin:0 0 16px;padding:14px;border:1px solid #345341;border-radius:12px';
-    const title=el('h2','Tennis matchup cards · Dec 14 schedule');title.style.fontWeight='700';
-    const caption=el('p','Pregame model estimates, not sportsbook odds. Bangkok’s Sunday-night ET matches are listed under Monday local time.');
-    if(tour==='WTA')caption.textContent='Pregame model estimates, not sportsbook odds. Match history through Dec 8.';
-    caption.style.cssText='font-size:12px;color:#aebbb3;margin:4px 0 8px';
-    const jump=el('a','All seven tournament schedules ↗');jump.href='/tennis-schedule.html#'+cats[0].key;jump.style.cssText='color:#a2efbf;display:inline-block;margin-bottom:8px';
-    const tabs=el('div');tabs.style.cssText='display:flex;gap:6px;flex-wrap:wrap;margin-bottom:8px';
-    const content=el('div');content.style.cssText='display:grid;gap:7px;grid-template-columns:repeat(auto-fit,minmax(min(100%,215px),1fr))';
-    box.append(title,caption,jump,tabs,content);
-    let scores=[], delayed=false, failed=false, ready=false;
-    const slots=[];let openDetails=null;
-    function updateScores(){
-      for(const [node,cat,x] of slots){
-        const rows=scores.filter(m=>scoreMatch(cat,x,tour,m));
-        const score=rows.length===1?scoreLine(rows[0],x.left,x.right,delayed):'';
-        node.textContent=score||(ready&&(failed||rows.length!==1)?'Score unavailable':'');
-        node.hidden=!node.textContent;
-        if(openDetails?.x===x&&openDetails.dialog.open){
-          const next=node.textContent||'Waiting for a reported set score';
-          if(openDetails.live.textContent!==next)openDetails.live.textContent=next;
+  const tennisScoreMemory=new Map();
+  const dayFormatter=new Intl.DateTimeFormat('en-CA',{timeZone:'America/New_York',year:'numeric',month:'2-digit',day:'2-digit'});
+  const clockFormatter=new Intl.DateTimeFormat('en-US',{timeZone:'America/New_York',hour:'numeric',minute:'2-digit'});
+  const calendarDay=date=>dayFormatter.formatToParts(date).filter(p=>p.type!=='literal').map(p=>p.value).join('');
+  function statusOf(cat,x,m,ready,stale,now=Date.now()){
+    const detail=m?.card?.competitions?.[0]?.status?.type||m?.card?.status?.type||{};
+    const words=[detail.name,detail.description,detail.shortDetail,detail.detail].filter(Boolean).join(' ');
+    if(m&&/cancel|walk.?over|retir|abandon|default|forfeit/i.test(words))
+      return ['completed',/walk.?over/i.test(words)?'Walkover':/retir/i.test(words)?'Retired':/cancel/i.test(words)?'Cancelled':'Ended'];
+    if(m&&/postpon|suspend|delay/i.test(words))return ['pending',/postpon/i.test(words)?'Postponed':/suspend/i.test(words)?'Suspended':'Delayed'];
+    if(m?.state==='post')return ['completed',detail.completed===false?'Ended':'Final'];
+    if(m?.state==='in'){
+      if(m.lastSeen&&now-m.lastSeen>900000)return ['pending','Last seen live'];
+      return ['live',stale||m.scoreMissing?'Live · delayed':'Live'];
+    }
+    const at=Date.parse(m?.date||(x.when?.startsWith('Follows')?'':x.cutoff));
+    if(Number.isFinite(at)&&at>now)return ['upcoming','Scheduled'];
+    return ['pending',ready?'Score unconfirmed':'Checking score'];
+  }
+  function scoreCells(m,x,s){
+    const c=m?.card?.competitions?.[0]?.competitors||[];
+    const forName=n=>c.filter(p=>scoreNorm(p.team?.displayName||p.athlete?.displayName||p.displayName)===scoreNorm(n));
+    const l=forName(x.left),r=forName(x.right);
+    if(s[0]==='upcoming'||!['in','post'].includes(m?.state)||l.length!==1||r.length!==1)return {rows:[[],[]],wins:[false,false]};
+    const values=p=>(p.linescores||[]).slice(0,5).map(k=>Number.isInteger(k.value)&&k.value>=0&&k.value<=99?k.value:null);
+    const pair=[l[0],r[0]]; const wins=pair.map(p=>p.winner===true);
+    return {rows:pair.map(values),wins:s[0]==='completed'&&wins.filter(Boolean).length===1?wins:[false,false]};
+  }
+  function scoreboardStyle(){
+    if(document.getElementById('pp43-score-style'))return;
+    const style=el('style');style.id='pp43-score-style';style.textContent=`
+    .pp43-board{--tn-line:var(--pp-line,#303030);--tn-text:#f2f4f6;--tn-muted:#aab1ba;--tn-accent:#a3efc7;color:var(--tn-text)}
+    .pp43-board header{display:flex;align-items:start;justify-content:space-between;gap:10px;flex-wrap:wrap;margin:0 0 12px;background:none!important;border:0;padding:0;position:static}
+    .pp43-board h2{font-size:1.28rem;font-weight:800;line-height:1.25}
+    .pp43-board p{margin:0}
+    .pp43-board a{color:var(--tn-accent);font-size:.78rem}
+    .pp43-board .pp43-meta{color:var(--tn-muted);font-size:.76rem;line-height:1.35}
+    .pp43-board .pp43-tools{display:flex;align-items:center;flex-wrap:wrap;gap:6px;margin:8px 0}
+    .pp43-board .pp43-tools>label{display:grid;gap:3px;font-size:.72rem;color:var(--tn-muted)}
+    .pp43-board .pp43-tools select{background:var(--pp-panel,#202020);color:var(--tn-text);max-width:100%;border:1px solid var(--tn-line);border-radius:7px;padding:6px 8px;min-height:36px}
+    .pp43-board .pp43-filter{min-height:36px;padding:6px 11px;font-weight:650;white-space:nowrap}
+    .pp43-board .pp43-filter[aria-pressed=true]{background:#eef4f1;color:#17221c;border-color:#b4e7ca}
+    .pp43-board .pp43-section{margin:13px 0 16px}
+    .pp43-board .pp43-section h3{font-size:.9rem;font-weight:800;margin:0 0 6px}
+    .pp43-board .pp43-grid{display:grid;grid-template-columns:repeat(auto-fill,minmax(min(100%,270px),1fr));gap:10px}
+    .pp43-board .pp43-card{background:var(--pp-panel,#202020);border:1px solid var(--tn-line);border-radius:12px;min-width:0;overflow:hidden}
+    .pp43-board .pp43-card[data-state=live]{border-color:#874655}
+    .pp43-board .pp43-card>button{all:unset;display:block;box-sizing:border-box;cursor:pointer;width:100%;padding:11px 12px;min-height:44px}
+    .pp43-board .pp43-card>button:focus-visible{outline:2px solid var(--tn-accent);outline-offset:-3px;border-radius:12px}
+    .pp43-board .pp43-card>button:hover{background:#ffffff09}
+    .pp43-board .pp43-cardhead,.pp43-board .pp43-cardfoot{display:flex;justify-content:space-between;align-items:center;gap:7px}
+    .pp43-board .pp43-cardhead{margin-bottom:7px}
+    .pp43-board .pp43-cardfoot{border-top:1px solid var(--tn-line);margin-top:8px;padding-top:7px;font-size:.71rem;color:var(--tn-muted)}
+    .pp43-board .pp43-cardfoot span:last-child{color:var(--tn-accent);white-space:nowrap}
+    .pp43-board .pp43-chip{border-radius:6px;background:#ffffff13;color:#dde0e4;letter-spacing:.025em;font-weight:750;padding:3px 7px;font-size:.66rem;white-space:nowrap;text-transform:uppercase}
+    .pp43-board [data-state=live] .pp43-chip{background:#8d354257;color:#ffbec8}
+    .pp43-board [data-state=completed] .pp43-chip{background:#2b5c465c;color:#b8edcd}
+    .pp43-board .pp43-player{display:grid;grid-template-columns:minmax(0,1fr) auto;align-items:center;gap:8px;min-height:27px;font-size:.86rem;font-weight:650}
+    .pp43-board .pp43-player span:first-child{overflow-wrap:anywhere}
+    .pp43-board .pp43-won{color:var(--tn-accent)}
+    .pp43-board .pp43-sets{display:flex;gap:4px;align-items:center;font-variant-numeric:tabular-nums}
+    .pp43-board .pp43-sets b{min-width:1.16rem;text-align:center;font-size:.76rem;padding:2px 3px;background:#84848424;border-radius:4px}
+    .pp43-board .pp43-sets small{color:var(--tn-muted);min-width:2.1rem;text-align:right;font-size:.65rem;margin-left:2px}
+    @media(max-width:600px){.pp43-board .pp43-grid{grid-template-columns:1fr}.pp43-board .pp43-tools{gap:5px}.pp43-board .pp43-filter{font-size:.73rem;padding-inline:7px}.pp43-board .pp43-card>button{padding:10px}}
+    `;document.head.append(style);
+  }
+  function showScoreboard(outer,tour,signal,initial){
+    scoreboardStyle();
+    const box=el('section');box.className='pp43-board';
+    const top=el('header'),intro=el('div');
+    intro.append(el('h2',tour+' Tennis Scoreboard'));
+    const source=el('p','Waiting for scores…');source.className='pp43-meta';source.setAttribute('aria-live','polite');intro.append(source);
+    const link=el('a','Tournament schedules ↗');link.href='/tennis-schedule.html';
+    top.append(intro,link);
+    const statusTools=el('div'),dateTools=el('div');statusTools.className=dateTools.className='pp43-tools';
+    statusTools.setAttribute('aria-label','Tennis match status');
+    const content=el('div');box.append(top,statusTools,dateTools,content);outer.append(box);
+    const statusNames={all:'All matches',live:'Live',upcoming:'Upcoming',completed:'Completed',pending:'Unconfirmed'};
+    let selected=initial==='live'?'live':initial==='upcoming'?'upcoming':'all';
+    const buttons=new Map();
+    const now=new Date(), today=calendarDay(now), yesterday=calendarDay(new Date(+now-86400000));
+    let day=today, tournament='all', dialog=null, focusReturn=null, ticket=0, busy=false;
+    const date=el('select');date.setAttribute('aria-label','Score date');
+    const comp=el('select');comp.setAttribute('aria-label','Tournament');
+    function option(k,v){const o=el('option',v);o.value=k;return o;}
+    date.append(option(today,'Today · '+today.slice(4,6)+'/'+today.slice(6)),option(yesterday,'Yesterday · '+yesterday.slice(4,6)+'/'+yesterday.slice(6)));
+    date.value=day;
+    const dl=el('label','Score date'),cl=el('label','Tournament');dl.append(date);cl.append(comp);dateTools.append(dl,cl);
+    const memory=()=>tennisScoreMemory.get(tour+':'+day)||{data:[],at:0,ready:false,failed:false};
+    const snapFor=()=>day==='20261214'?pilotCats(tour):[];
+    const dateKey=s=>calendarDay(new Date(Date.parse(s)));
+    function rows(){
+      const store=memory();
+      const stale=store.stale||store.failed||Date.now()-store.at>120000;
+      const incoming=store.data.filter(m=>m.source==='ESPN'&&m.tour===tour&&m.doubles===false&&Number.isFinite(Date.parse(m.date))&&(dateKey(m.date)===day||snapFor().some(cat=>cat.matches.some(x=>scoreMatch(cat,x,tour,m)))));
+      const occurrences=new Map(), possible=new Map();
+      for(const cat of snapFor())for(const x of cat.matches){
+        const hits=incoming.filter(m=>scoreMatch(cat,x,tour,m));possible.set(x,hits);
+        if(hits.length===1)occurrences.set(hits[0].id,1+(occurrences.get(hits[0].id)||0));
+      }
+      const bound=new Set(), out=[];
+      const build=(cat,x,m)=>{
+        const status=statusOf(cat,x,m,store.ready,stale);
+        const key=cat.key+'|'+x.left+'|'+x.right;
+        out.push({cat,x,m,status,key,stale,sc:scoreCells(m,x,status)});
+      };
+      for(const [x,hits] of possible){
+        const cat=snapFor().find(c=>c.key===x.section);
+        const m=hits.length===1&&occurrences.get(hits[0].id)===1?hits[0]:null;
+        if(m)bound.add(m.id);
+        build(cat,x,m);
+      }
+      for(const m of incoming){
+        if(bound.has(m.id))continue;
+        // Never attach model results to a differently named, duplicate or out-of-window event.
+        const key='feed-'+scoreNorm(m.tournament);
+        const context=snapFor().find(c=>scoreNorm(m.tournament).includes(c.key.replaceAll('-','')))||{key,title:m.tournament||tour,surface:m.surface||''};
+        build(context,{left:m.names[0],right:m.names[1],when:clockFormatter.format(new Date(m.date))+' ET',reason:'No saved rating for this match'},m);
+      }
+      return out;
+    }
+    for(const [key,label] of Object.entries(statusNames)){
+      const b=el('button',label);b.type='button';b.className='v29-btn pp43-filter';
+      b.onclick=()=>{selected=key;draw();};buttons.set(key,b);statusTools.append(b);
+    }
+    const brief=q=>{
+      if(q.status[0]==='pending'&&!q.m)return q.status[1]+' · No verified score from the feed';
+      return scoreLine(q.m,q.x.left,q.x.right,q.stale||q.m?.scoreMissing)||q.status[1];
+    };
+    function card(q){
+      const {cat,x,m,status,sc}=q;
+      const node=el('article');node.className='pp43-card';node.dataset.state=status[0];
+      const hit=el('button');hit.type='button';hit.setAttribute('aria-haspopup','dialog');hit.setAttribute('aria-label','View matchup: '+x.left+' vs '+x.right);
+      const head=el('div');head.className='pp43-cardhead';
+      const badge=el('span',status[1]);badge.className='pp43-chip';
+      const small=el('span',status[0]==='upcoming'?x.when:(x.round||m?.card?.competitions?.[0]?.round?.name||cat.surface));small.className='pp43-meta';
+      head.append(badge,small);hit.append(head);
+      const prob=Number.isFinite(x.p_surface)?x.p_surface:x.p_left;
+      const n=Math.max(sc.rows[0].length,sc.rows[1].length);
+      for(const [i,name] of [x.left,x.right].entries()){
+        const line=el('div'), player=el('span',(sc.wins[i]?'✓ ':'')+name), sets=el('span');
+        line.className='pp43-player';if(sc.wins[i])player.className='pp43-won';
+        sets.className='pp43-sets';
+        for(let k=0;k<n;k++){
+          const val=sc.rows[i][k];
+          const cell=el('b',Number.isInteger(val)?String(val):'–');cell.setAttribute('aria-label','Set '+(k+1)+': '+(val??'unavailable'));sets.append(cell);
         }
+        if(Number.isFinite(prob)){
+          const l=Math.round(prob*100), r=i?100-l:l;
+          const p=el('small',r+'%');p.setAttribute('aria-label','Saved pregame rating '+r+' percent');sets.append(p);
+        }
+        line.append(player,sets);hit.append(line);
       }
+      const foot=el('div');foot.className='pp43-cardfoot';foot.append(el('span',Number.isFinite(prob)?'Saved pregame rating':'No saved pregame rating'),el('span','Match details ›'));hit.append(foot);
+      hit.onclick=()=>{
+        focusReturn=q.key;
+        const view=matchupDetails(cat,x,brief(q),signal,hit);dialog={...view,key:q.key};
+        view.dialog.addEventListener('close',()=>{if(dialog?.dialog!==view.dialog)return;dialog=null;if(!signal.aborted)content.querySelectorAll('button[data-tn-key]').forEach(b=>{if(b.dataset.tnKey===focusReturn)b.focus();});},{once:true});
+      };
+      hit.dataset.tnKey=q.key;node.append(hit);return node;
     }
-    function draw(cat){
-      openDetails?.dialog.close();openDetails=null;slots.length=0;content.replaceChildren();
-      tabs.childNodes.forEach(n=>{const on=n.dataset.key===cat.key;n.setAttribute('aria-pressed',on?'true':'false');n.style.borderColor=on?'#a2efbf':'';});
-      for(const x of cat.matches){
-        const card=el('article');card.style.cssText='margin:0;padding:9px 10px;background:#17231b;border:1px solid #3c5042;border-radius:8px';
-        const name=el('button',x.left+' vs '+x.right+' ›');name.type='button';
-        name.setAttribute('aria-haspopup','dialog');name.setAttribute('aria-label','View matchup: '+x.left+' vs '+x.right);
-        name.style.cssText='display:block;width:100%;min-height:44px;text-align:left;font-weight:700;font-size:14px;color:#e1f7e9;background:transparent';
-        name.onclick=()=>{openDetails=matchupDetails(cat,x,score.textContent,signal,name);};
-        const detail=el('p',x.round+' · '+x.court+' · '+x.when);detail.style.cssText='color:#bbc7bf;font-size:12px';
-        const rating=el('p');rating.style.cssText='color:#a2efbf;font-size:13px;margin-top:4px';
-        rating.textContent=ratingLine(x);
-        const score=el('p');score.style.cssText='color:#d6e5dc;font-size:12px;margin:4px 0 0';score.hidden=true;
-        slots.push([score,cat,x]);card.append(name,detail,score,rating);
-        const revised=surfaceReviewLine(x);
-        if(revised){const p=el('p',revised);p.style.cssText='font-size:12px;color:#c5dcc9;margin-top:4px';card.append(p);}
-        content.append(card);
+    function draw(){
+      const buffer=memory(), list=rows();
+      const stale=buffer.stale||buffer.failed||Date.now()-buffer.at>120000;
+      const msg=!buffer.ready?'Checking scores…':buffer.failed?(buffer.data.length?'Feed temporarily unavailable · showing last reported scores':'Score feed unavailable'):buffer.data.length===0?'No scores supplied for '+tour+' on this date':(stale?'Last reported ':'Scores checked ')+clockFormatter.format(new Date(buffer.at))+' ET · ESPN';
+      if(source.textContent!==msg)source.textContent=msg;
+      const groups=new Map(list.map(q=>[q.cat.key,q.cat.title]));
+      const groupRevision=JSON.stringify([...groups]);
+      if(comp.dataset.revision!==groupRevision){
+        comp.replaceChildren(option('all','All tournaments'),...[...groups].map(([k,t])=>option(k,t)));
+        comp.dataset.revision=groupRevision;
+        if(tournament!=='all'&&!groups.has(tournament))tournament='all';
+        comp.value=tournament;
       }
-      updateScores();
+      const relevant=tournament==='all'?list:list.filter(q=>q.cat.key===tournament);
+      for(const [k,b] of buttons){
+        const text=statusNames[k]+' '+(k==='all'?relevant.length:relevant.filter(q=>q.status[0]===k).length);
+        if(b.textContent!==text)b.textContent=text;
+        b.setAttribute('aria-pressed',String(k===selected));
+      }
+      const visible=selected==='all'?relevant:relevant.filter(q=>q.status[0]===selected);
+      const liveModal=dialog?.dialog?.open&&list.find(x=>x.key===dialog.key);
+      if(liveModal&&dialog.live.textContent!==brief(liveModal))dialog.live.textContent=brief(liveModal);
+      const fingerprint=JSON.stringify([day,selected,tournament,buffer.ready,visible.map(q=>[q.key,q.status,q.sc])]);
+      if(content.dataset.revision===fingerprint)return;content.dataset.revision=fingerprint;
+      const active=document.activeElement?.dataset?.tnKey;
+      content.replaceChildren();
+      if(!visible.length){
+        const empty=el('p',!buffer.ready?'Checking for match scores…':selected==='live'?'No live matches verified by the score feed. Check Unconfirmed for matches without scores.':selected==='completed'?'No verified completed matches in this view.':selected==='upcoming'?'No verified upcoming matches in this view.':'No scores or scheduled matchups available in this view.');empty.className='pp43-meta';content.append(empty);return;
+      }
+      const order={live:0,upcoming:1,completed:2,pending:3};
+      visible.sort((a,b)=>order[a.status[0]]-order[b.status[0]]);
+      const sections=new Map();
+      for(const q of visible){
+        const group=selected==='all'?q.status[0]:'';
+        if(!sections.has(group)){
+          const block=el('section');block.className='pp43-section';
+          if(group)block.append(el('h3',statusNames[group]));
+          const grid=el('div');grid.className='pp43-grid';block.append(grid);content.append(block);sections.set(group,grid);
+        }
+        const item=card(q);
+        // Tournament remains visible when more than one event is selected.
+        if(tournament==='all'){
+          const title=el('p',q.cat.title);title.className='pp43-meta';title.style.cssText='padding:7px 12px 1px';item.prepend(title);
+        }
+        sections.get(group).append(item);
+      }
+      if(active&&!dialog?.dialog?.open)content.querySelectorAll('button[data-tn-key]').forEach(b=>{if(b.dataset.tnKey===active)b.focus();});
     }
-    for(const cat of cats){
-      const b=el('button',cat.title.replace('ATP Challenger ','').replace('WTA 125 ',''));b.type='button';b.dataset.key=cat.key;b.className='v29-btn';
-      b.onclick=()=>draw(cat);tabs.append(b);
-    }
-    draw(cats[0]);outer.append(box);
-    // The existing shared scoreboard is score-only. No sportsbook refresh or odds read.
-    let running=false;
-    async function checkScores(){
-      if(running||signal.aborted||document.hidden||typeof ppLiveScorePacket!=='function')return;
-      running=true;
+    async function refresh(){
+      if(busy||signal.aborted||document.hidden||typeof ppLiveScorePacket!=='function')return;
+      busy=true;const id=++ticket, visibleDay=day,key=tour+':'+day;
+      const old=memory();
       try{
-        const report=await ppLiveScorePacket('tennis/'+tour.toLowerCase(),'20261214',signal);
-        if(signal.aborted)return;
-        delayed=report.stale===true||Date.now()-report.fetchedAt>120000;
-        scores=PP54.scoreboard(report.payload,tour).matches;
-        failed=false;
-      }catch{scores=[];failed=true;}
-      finally{running=false;}
-      if(!signal.aborted){ready=true;updateScores();}
+        const packet=await ppLiveScorePacket('tennis/'+tour.toLowerCase(),day,signal);
+        if(signal.aborted||id!==ticket||day!==visibleDay)return;
+        const next=PP54.scoreboard(packet.payload,tour).matches;
+        const merged=new Map(old.data.map(x=>[x.id,x]));
+        if(packet.fetchedAt>=old.at)for(const x of next){
+          const prev=merged.get(x.id);
+          if(prev?.state==='post'&&x.state!=='post')continue;
+          if(prev?.state==='in'&&x.state==='pre')continue;
+          merged.set(x.id,{...x,lastSeen:packet.fetchedAt,scoreMissing:false});
+        }
+        const freshIds=new Set(next.map(x=>x.id));
+        const data=[...merged.values()].filter(x=>x.state==='post'||freshIds.has(x.id)||x.state==='in'&&Date.now()-x.lastSeen<3600000).map(x=>freshIds.has(x.id)||x.state==='post'?x:{...x,scoreMissing:true});
+        if(tennisScoreMemory.size>=12&&!tennisScoreMemory.has(key))tennisScoreMemory.delete(tennisScoreMemory.keys().next().value);
+        tennisScoreMemory.set(key,{data,at:Math.max(packet.fetchedAt,old.at),stale:packet.stale===true,ready:true,failed:false});
+      }catch{
+        if(!signal.aborted&&id===ticket&&day===visibleDay)tennisScoreMemory.set(key,{...old,ready:true,failed:true});
+      }finally{
+        if(id===ticket){busy=false;if(!signal.aborted)draw();}
+      }
     }
-    void checkScores();
-    const poll=setInterval(checkScores,60000);
+    date.onchange=()=>{
+      dialog?.dialog.close();day=date.value;tournament='all';ticket++;busy=false;draw();void refresh();
+    };
+    comp.onchange=()=>{tournament=comp.value;draw();};
+    draw();void refresh();
+    const poll=setInterval(refresh,60000);
     signal.addEventListener('abort',()=>clearInterval(poll),{once:true});
   }
 
@@ -188,17 +361,21 @@
     const {signal} = abort;
     const outer=panel;
     outer.replaceChildren();
-    const displayedPilot=mode==='games'&&PP107.get()!=='live'&&Date.now()<Date.parse('2026-12-15T05:00:00Z');
-    if(displayedPilot)showDatedPilot(outer,tour,signal);
+    const mainFilter=PP107.get();
+    showScoreboard(outer,tour,signal,mainFilter);
+    if(mainFilter==='live')return;
     panel=el('div');
-    outer.append(panel);
+    if(mode==='games'){
+      const markets=el('details');const caption=el('summary','Cached sportsbook markets');caption.style.cssText='cursor:pointer;margin:4px 0;color:#aeb9bf;font-size:13px';
+      markets.append(caption,panel);outer.append(markets);
+    }else outer.append(panel);
     pp31FeedStatus(panel,tour+' Tennis','Loading upcoming matches…');
     try {
-      const filter=PP107.get();const {matches:upcoming,tournaments,partial}=filter==='live'?{matches:[],tournaments:[],partial:false}:await PP58.upcoming(tour);const live=filter==='upcoming'?[]:await PP58.publicSchedule(tour).then(x=>x.matches.filter(m=>PP107.status(m)==='live')).catch(()=>[]);const matches=[...live,...upcoming.filter(m=>PP107.accepts(m,filter))];
+      const {matches,tournaments,partial}=await PP58.upcoming(tour);
       if(signal.aborted)return;
       panel.replaceChildren(el('h2',tour+' Tennis'));
       if(!matches.length){
-        empty(panel,displayedPilot?'No additional named matchups from the regular feed.':displayedPilot?'No additional named matchups from the regular feed.':partial?'Match coverage is temporarily incomplete.':'No upcoming matches with named players in the schedule.',tournaments);
+        empty(panel,partial?'Match coverage is temporarily incomplete.':'No upcoming matches with named players in the schedule.',tournaments);
         pp31Scores(panel,tour);
         return;
       }
@@ -216,41 +393,7 @@
         const m=matches.find(x=>x.tour+':'+x.id===select.value);
         const request=++revision;
         const active=()=>!signal.aborted&&revision===request;
-        if(PP107.status(m)==='live'){
-          result.replaceChildren(el('p',scoreLine(m,m.names[0],m.names[1],true)||'Live match · Set score unavailable'));
-          const candidates=pilotCats(tour).flatMap(cat=>cat.matches.filter(x=>scoreMatch(cat,x,tour,m)));
-          if(candidates.length===1){
-            const x=candidates[0],cat=pilotCats(tour).find(c=>c.key===x.section);
-            result.append(el('p',ratingLine(x)));
-            if(surfaceReviewLine(x))result.append(el('p',surfaceReviewLine(x)));
-            if(cat&&!displayedPilot){
-              const details=el('button','View player comparison');details.type='button';details.className='v29-btn';details.setAttribute('aria-haspopup','dialog');
-              const date='20261214';
-              details.onclick=()=>{
-                const view=matchupDetails(cat,x,scoreLine(m,x.left,x.right,true),signal,details);
-                let busy=false;
-                async function refresh(){
-                  if(busy||signal.aborted||!view.dialog.open||!active()||document.hidden||typeof ppLiveScorePacket!=='function')return;
-                  busy=true;
-                  try{
-                    const report=await ppLiveScorePacket('tennis/'+tour.toLowerCase(),date,signal);
-                    if(!view.dialog.open||!active())return;
-                    const rows=PP54.scoreboard(report.payload,tour).matches.filter(k=>scoreMatch(cat,x,tour,k));
-                    const line=rows.length===1?scoreLine(rows[0],x.left,x.right,report.stale===true||Date.now()-report.fetchedAt>120000):'';
-                    const label=line||'Score unavailable';
-                    if(view.live.textContent!==label)view.live.textContent=label;
-                  }catch{
-                    if(view.dialog.open&&active())view.live.textContent='Score temporarily unavailable';
-                  }finally{busy=false;}
-                }
-                const timer=setInterval(refresh,60000);
-                view.dialog.addEventListener('close',()=>clearInterval(timer),{once:true});
-              };
-              result.append(details);
-            }
-          }
-          pp31Scores(result,tour);return;
-        }result.replaceChildren(el('p','Checking cached sportsbook lines…'));
+        result.replaceChildren(el('p','Checking cached sportsbook lines…'));
         try{
           const board=await PP58.quoteBoard(m);
           const quotes=board.quotes.filter(q=>PP58.marketMode(q)===mode);
@@ -317,5 +460,6 @@
   };
   window.switchTab=switchTab;
 })();
+
 
 
