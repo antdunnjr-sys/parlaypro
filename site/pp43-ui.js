@@ -190,6 +190,7 @@
     const top=el('header'),intro=el('div');
     intro.append(el('h2','Tennis · Live scores and predictions'));
     const source=el('p','Waiting for scores…');source.className='pp43-meta';source.setAttribute('aria-live','polite');intro.append(source);
+    const policy=el('p','Pregame ratings stay visible through the match. Finished cards are under Completed.');policy.className='pp43-meta';intro.append(policy);
     const link=el('a','Tournament schedules ↗');link.href='/tennis-schedule.html';
     top.append(intro,link);
     const statusTools=el('div'),dateTools=el('div');statusTools.className=dateTools.className='pp43-tools';
@@ -208,7 +209,7 @@
       const a=el('a',label+' ↗');a.href=url;a.target='_blank';a.rel='noopener noreferrer';return a;
     }
     const statusNames={all:'All matches',live:'Live + waiting',upcoming:'Upcoming',completed:'Completed',pending:'Unconfirmed'};
-    let selected='live',scope='ALL';
+    let selected='all',scope='ALL';
     const buttons=new Map();
     const now=new Date(), today=calendarDay(now), yesterday=calendarDay(new Date(+now-86400000));
     let day=today, tournament='all', dialog=null, focusReturn=null, ticket=0, busy=false;
@@ -295,7 +296,7 @@
         }
         line.append(player,sets);hit.append(line);
       }
-      const foot=el('div');foot.className='pp43-cardfoot';foot.append(el('span',Number.isFinite(prob)?'Saved pregame rating':'No saved pregame rating'),el('span','Match details ›'));hit.append(foot);
+      const foot=el('div');foot.className='pp43-cardfoot';foot.append(el('span',Number.isFinite(prob)?(status[0]==='completed'?'Archived pregame rating':'Pregame rating · locked'):'No saved pregame rating'),el('span','Match details ›'));hit.append(foot);
       hit.onclick=()=>{
         focusReturn=q.key;
         const view=matchupDetails(cat,x,brief(q),signal,hit);dialog={...view,key:q.key};
@@ -352,7 +353,7 @@
         if(b.textContent!==text)b.textContent=text;
         b.setAttribute('aria-pressed',String(k===selected));
       }
-      const waiting=q=>q.status[0]==='pending'&&!q.m&&Number.isFinite(q.x.p_left);
+      const waiting=q=>q.status[0]==='pending'&&Number.isFinite(q.x.p_left);
       const visible=selected==='all'?relevant:relevant.filter(q=>q.status[0]===selected||(selected==='live'&&waiting(q)));
       const liveModal=dialog?.dialog?.open&&list.find(x=>x.key===dialog.key);
       if(liveModal&&dialog.live.textContent!==brief(liveModal))dialog.live.textContent=brief(liveModal);
@@ -367,7 +368,7 @@
       if(!visible.length){
         const empty=el('p',!buffer.ready?'Checking for match scores…':selected==='live'?(showFallback?'No live Challenger matches received from our feed. See the external scores above.':'No live matches verified by the score feed. Check Unconfirmed for matches without scores.'):selected==='completed'?'No verified completed matches in this view.':selected==='upcoming'?'No verified upcoming matches in this view.':'No scores or scheduled matchups available in this view.');empty.className='pp43-meta';if(selected!=='live')content.append(empty);return;
       }
-      const order={live:0,upcoming:1,completed:2,pending:3};
+      const order={live:0,upcoming:1,pending:2,completed:3};
       visible.sort((a,b)=>order[a.status[0]]-order[b.status[0]]);
       const sections=new Map();
       for(const q of visible){
@@ -375,11 +376,11 @@
         if(!sections.has(group)){
           const block=el('section');block.className='pp43-section';
           if(group){
-            const title=group==='pending'&&selected==='live'?'Saved predictions awaiting scores':group==='live'?'Verified live':statusNames[group];
+            const title=group==='pending'?(selected==='live'?'Saved predictions awaiting scores':'Awaiting score confirmation'):group==='live'?'Verified live':statusNames[group];
             block.append(el('h3',title));
             if(group==='pending'&&selected==='live'){const hint=el('p','These are pregame predictions. Match status has not been verified.');hint.className='pp43-meta';block.append(hint);}
           }
-          const grid=el('div');grid.className='pp43-grid';block.append(grid);(group==='live'?liveContent:content).append(block);sections.set(group,grid);
+          const grid=el('div');grid.className='pp43-grid';block.append(grid);(['live','upcoming'].includes(group)?liveContent:content).append(block);sections.set(group,grid);
         }
         const item=card(q);
         // Tournament remains visible when more than one event is selected.
@@ -551,6 +552,7 @@
   };
   window.switchTab=switchTab;
 })();
+
 
 
 
