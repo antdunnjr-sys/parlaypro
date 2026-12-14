@@ -129,6 +129,7 @@
   function scoreboardStyle(){
     if(document.getElementById('pp43-score-style'))return;
     const style=el('style');style.id='pp43-score-style';style.textContent=`
+    body.pp41-data:has(#pp43-tennis:not([hidden]) .pp43-board) #pp31-nav [data-pp31-field="Game status"]{display:none}
     .pp43-board{--tn-line:var(--pp-line,#303030);--tn-text:#f2f4f6;--tn-muted:#aab1ba;--tn-accent:#a3efc7;color:var(--tn-text)}
     .pp43-board header{display:flex;align-items:start;justify-content:space-between;gap:10px;flex-wrap:wrap;margin:0 0 12px;background:none!important;border:0;padding:0;position:static}
     .pp43-board h2{font-size:1.28rem;font-weight:800;line-height:1.25}
@@ -361,9 +362,7 @@
     const {signal} = abort;
     const outer=panel;
     outer.replaceChildren();
-    const mainFilter=PP107.get();
-    showScoreboard(outer,tour,signal,mainFilter);
-    if(mainFilter==='live')return;
+    showScoreboard(outer,tour,signal,'active');
     panel=el('div');
     if(mode==='games'){
       const markets=el('details');const caption=el('summary','Cached sportsbook markets');caption.style.cssText='cursor:pointer;margin:4px 0;color:#aeb9bf;font-size:13px';
