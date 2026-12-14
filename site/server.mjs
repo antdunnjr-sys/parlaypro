@@ -88,7 +88,7 @@ async function serve(req, res) {
 
   // Only the public page and its browser scripts are served from this tree.
   const asset = url.pathname === '/' ? 'index.html' : url.pathname.slice(1);
-  if (!/^(?:index\.html|tennis-preview\.html|pp[\w-]+\.js)$/.test(asset)) {
+  if (!/^(?:index\.html|tennis-preview\.html|tennis-schedule\.html|pp[\w-]+\.js)$/.test(asset)) {
     return json(res, 404, { error: 'File unavailable' });
   }
   try {
