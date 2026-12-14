@@ -107,6 +107,12 @@
     blumenau:['Blumenau','https://www.tennislive.net/atp-men/blumenau-challenger-2026/'],
     'la-paz':['La Paz 2','https://www.tennislive.net/atp-men/la-paz-2-challenger-2026/']
   };
+  const itfScorePages=[
+    ['ITF M25 Punta Cana','https://www.tennislive.net/atp-men/m25-punta-cana-2026-1/'],
+    ['ITF W15 Mogi das Cruzes','https://www.tennislive.net/wta-women/w15-mogi-das-cruzes-2026/'],
+    ['ITF W35 Lima','https://www.tennislive.net/wta-women/w35-lima-2026/'],
+    ['ITF W50 Punta Cana','https://www.tennislive.net/wta-women/w50-punta-cana-2026-1/']
+  ];
   const tennisScoreMemory=new Map();
   const dayFormatter=new Intl.DateTimeFormat('en-CA',{timeZone:'America/New_York',year:'numeric',month:'2-digit',day:'2-digit'});
   const clockFormatter=new Intl.DateTimeFormat('en-US',{timeZone:'America/New_York',hour:'numeric',minute:'2-digit'});
@@ -182,7 +188,7 @@
     scoreboardStyle();
     const box=el('section');box.className='pp43-board';
     const top=el('header'),intro=el('div');
-    intro.append(el('h2',tour+' Tennis Scoreboard'));
+    intro.append(el('h2','Tennis · Live scores and predictions'));
     const source=el('p','Waiting for scores…');source.className='pp43-meta';source.setAttribute('aria-live','polite');intro.append(source);
     const link=el('a','Tournament schedules ↗');link.href='/tennis-schedule.html';
     top.append(intro,link);
@@ -190,55 +196,68 @@
     statusTools.setAttribute('aria-label','Tennis match status');
     const content=el('div'),fallback=el('aside');
     fallback.className='pp43-coverage';fallback.hidden=true;
-    fallback.setAttribute('aria-label','Challenger scores from external providers');
-    const fallbackTitle=el('strong','Challenger scores and results');
+    fallback.setAttribute('aria-label','Challenger and ITF scores from external providers');
+    const fallbackTitle=el('strong','Challenger and ITF scores');
     const explanation=el('p');explanation.className='pp43-meta';
     const mount=el('div'),external=el('div');external.className='pp43-coverage-links';
     fallback.append(fallbackTitle,explanation,mount,external);
-    box.append(top,statusTools,dateTools,fallback,content);outer.append(box);
+    const liveContent=el('div');
+    box.append(top,statusTools,dateTools,liveContent,fallback,content);outer.append(box);
     let frame=null;
     function externalLink(label,url){
       const a=el('a',label+' ↗');a.href=url;a.target='_blank';a.rel='noopener noreferrer';return a;
     }
-    const statusNames={all:'All matches',live:'Live',upcoming:'Upcoming',completed:'Completed',pending:'Unconfirmed'};
-    let selected=initial==='live'?'live':initial==='upcoming'?'upcoming':'all';
+    const statusNames={all:'All matches',live:'Live + waiting',upcoming:'Upcoming',completed:'Completed',pending:'Unconfirmed'};
+    let selected='live',scope='ALL';
     const buttons=new Map();
     const now=new Date(), today=calendarDay(now), yesterday=calendarDay(new Date(+now-86400000));
     let day=today, tournament='all', dialog=null, focusReturn=null, ticket=0, busy=false;
     const date=el('select');date.setAttribute('aria-label','Score date');
     const comp=el('select');comp.setAttribute('aria-label','Tournament');
+    const tourFilter=el('select');tourFilter.setAttribute('aria-label','Score tours');
     function option(k,v){const o=el('option',v);o.value=k;return o;}
     date.append(option(today,'Today · '+today.slice(4,6)+'/'+today.slice(6)),option(yesterday,'Yesterday · '+yesterday.slice(4,6)+'/'+yesterday.slice(6)));
     date.value=day;
-    const dl=el('label','Score date'),cl=el('label','Tournament');dl.append(date);cl.append(comp);dateTools.append(dl,cl);
-    const memory=()=>tennisScoreMemory.get(tour+':'+day)||{data:[],at:0,ready:false,failed:false};
-    const snapFor=()=>day==='20261214'?pilotCats(tour):[];
+    tourFilter.append(option('ALL','ATP + WTA'),option('ATP','ATP / Challenger'),option('WTA','WTA'));tourFilter.value=scope;
+    const dl=el('label','Score date'),cl=el('label','Tournament'),tl=el('label','Score tours');
+    dl.append(date);cl.append(comp);tl.append(tourFilter);dateTools.append(tl,dl,cl);
+    const visibleTours=()=>scope==='ALL'?['ATP','WTA']:[scope];
+    const memoryFor=(side,d=day)=>tennisScoreMemory.get(side+':'+d)||{data:[],at:0,ready:false,failed:false};
+    const memory=()=>{
+      const bags=visibleTours().map(t=>memoryFor(t));const valid=bags.filter(b=>b.at>0);
+      return {data:bags.flatMap(b=>b.data),ready:bags.every(b=>b.ready),failed:bags.every(b=>b.failed),
+        at:Math.max(0,...valid.map(b=>b.at)),stale:valid.length>0&&valid.every(b=>b.stale||b.failed)};
+    };
+    const snapFor=()=>day==='20261214'?visibleTours().flatMap(t=>pilotCats(t)):[];
+    const catTour=cat=>cat.key==='limoges'?'WTA':'ATP';
+    const nativeKey=m=>m.tour+':'+m.id;
     const dateKey=s=>calendarDay(new Date(Date.parse(s)));
     function rows(){
       const store=memory();
-      const stale=store.stale||store.failed||Date.now()-store.at>120000;
-      const incoming=store.data.filter(m=>m.source==='ESPN'&&m.tour===tour&&m.doubles===false&&Number.isFinite(Date.parse(m.date))&&(dateKey(m.date)===day||snapFor().some(cat=>cat.matches.some(x=>scoreMatch(cat,x,tour,m)))));
+      const incoming=store.data.filter(m=>m.source==='ESPN'&&visibleTours().includes(m.tour)&&m.doubles===false&&Number.isFinite(Date.parse(m.date))&&(dateKey(m.date)===day||snapFor().some(cat=>cat.matches.some(x=>scoreMatch(cat,x,catTour(cat),m)))));
       const occurrences=new Map(), possible=new Map();
       for(const cat of snapFor())for(const x of cat.matches){
-        const hits=incoming.filter(m=>scoreMatch(cat,x,tour,m));possible.set(x,hits);
-        if(hits.length===1)occurrences.set(hits[0].id,1+(occurrences.get(hits[0].id)||0));
+        const hits=incoming.filter(m=>scoreMatch(cat,x,catTour(cat),m));possible.set(x,hits);
+        if(hits.length===1){const k=nativeKey(hits[0]);occurrences.set(k,1+(occurrences.get(k)||0));}
       }
       const bound=new Set(), out=[];
       const build=(cat,x,m)=>{
-        const status=statusOf(cat,x,m,store.ready,stale);
+        const b=memoryFor(m?.tour||catTour(cat));
+        const stale=b.stale||b.failed||Date.now()-b.at>120000;
+        const status=statusOf(cat,x,m,b.ready,stale);
         const key=cat.key+'|'+x.left+'|'+x.right;
         out.push({cat,x,m,status,key,stale,sc:scoreCells(m,x,status)});
       };
       for(const [x,hits] of possible){
         const cat=snapFor().find(c=>c.key===x.section);
-        const m=hits.length===1&&occurrences.get(hits[0].id)===1?hits[0]:null;
-        if(m)bound.add(m.id);
+        const m=hits.length===1&&occurrences.get(nativeKey(hits[0]))===1?hits[0]:null;
+        if(m)bound.add(nativeKey(m));
         build(cat,x,m);
       }
       for(const m of incoming){
-        if(bound.has(m.id))continue;
+        if(bound.has(nativeKey(m)))continue;
         // Never attach model results to a differently named, duplicate or out-of-window event.
-        const key='feed-'+scoreNorm(m.tournament);
+        const key='feed-'+m.tour.toLowerCase()+'-'+scoreNorm(m.tournament);
         const context=snapFor().find(c=>scoreNorm(m.tournament).includes(c.key.replaceAll('-','')))||{key,title:m.tournament||tour,surface:m.surface||''};
         build(context,{left:m.names[0],right:m.names[1],when:clockFormatter.format(new Date(m.date))+' ET',reason:'No saved rating for this match'},m);
       }
@@ -280,14 +299,14 @@
       hit.onclick=()=>{
         focusReturn=q.key;
         const view=matchupDetails(cat,x,brief(q),signal,hit);dialog={...view,key:q.key};
-        view.dialog.addEventListener('close',()=>{if(dialog?.dialog!==view.dialog)return;dialog=null;if(!signal.aborted)content.querySelectorAll('button[data-tn-key]').forEach(b=>{if(b.dataset.tnKey===focusReturn)b.focus();});},{once:true});
+        view.dialog.addEventListener('close',()=>{if(dialog?.dialog!==view.dialog)return;dialog=null;if(!signal.aborted)box.querySelectorAll('button[data-tn-key]').forEach(b=>{if(b.dataset.tnKey===focusReturn)b.focus();});},{once:true});
       };
       hit.dataset.tnKey=q.key;node.append(hit);return node;
     }
     function draw(){
       const buffer=memory(), list=rows();
       const stale=buffer.stale||buffer.failed||Date.now()-buffer.at>120000;
-      const msg=!buffer.ready?'Checking scores…':buffer.failed?(buffer.data.length?'Feed temporarily unavailable · showing last reported scores':'Score feed unavailable'):buffer.data.length===0?'No scores supplied for '+tour+' on this date':(stale?'Last reported ':'Scores checked ')+clockFormatter.format(new Date(buffer.at))+' ET · ESPN';
+      const msg=!buffer.ready?'Checking scores…':buffer.failed?(buffer.data.length?'Feed temporarily unavailable · showing last reported scores':'Score feed unavailable'):buffer.data.length===0?'No verified scores received on this date':(stale?'Last reported ':'Scores checked ')+clockFormatter.format(new Date(buffer.at))+' ET · ESPN';
       if(source.textContent!==msg)source.textContent=msg;
       const groups=new Map(list.map(q=>[q.cat.key,q.cat.title]));
       const groupRevision=JSON.stringify([...groups]);
@@ -299,13 +318,14 @@
       }
       const relevant=tournament==='all'?list:list.filter(q=>q.cat.key===tournament);
       // An empty native feed doesn't establish there are no matches on court.
-      const missing=buffer.ready&&(buffer.failed||!buffer.data.length||list.some(q=>!q.m&&q.status[0]==='pending'));
-      const showFallback=tour==='ATP'&&missing&&selected!=='upcoming'&&(day===today||day==='20261214');
+      const atp=memoryFor('ATP');
+      const missing=(scope==='ALL')||(scope==='ATP'&&atp.ready&&(atp.failed||!atp.data.length||list.some(q=>!q.m&&q.status[0]==='pending')));
+      const showFallback=missing&&selected!=='upcoming'&&(day===today||day==='20261214');
       fallback.hidden=!showFallback;
       if(showFallback){
         const liveDate=day===today;
         explanation.textContent=liveDate
-          ?'Our score feed is missing Challenger coverage. Choose Challenger in the TNNS widget below. Its scores are separate from ParlayPulse ratings.'
+          ?'Our score feed is missing Challenger coverage. Choose Challenger or ITF in TNNS. These external scores do not change the saved ratings above.'
           :'Use the tournament links below for results ParlayPulse has not received.';
         if(liveDate&&!frame){
           frame=el('iframe');frame.title='TNNS live tennis scores widget';
@@ -313,7 +333,7 @@
           frame.setAttribute('sandbox','allow-scripts allow-same-origin allow-popups allow-popups-to-escape-sandbox');
           frame.src=challengerEmbed;mount.append(frame);
         }else if(!liveDate&&frame){frame.remove();frame=null;}
-        const key=day+':'+tournament+':'+liveDate;
+        const key=day+':'+tournament+':'+liveDate+':'+scope;
         if(external.dataset.revision!==key){
           external.dataset.revision=key;
           const links=[];
@@ -321,6 +341,7 @@
           if(day==='20261214'){
             const pages=Object.hasOwn(challengerPages,tournament)?[challengerPages[tournament]]:Object.values(challengerPages);
             for(const [label,url] of pages)links.push(externalLink(label+' on TennisLive',url));
+            if(scope==='ALL'&&tournament==='all')for(const [label,url] of itfScorePages)links.push(externalLink(label,url));
           }else links.push(externalLink('TennisLive ATP scores','https://www.tennislive.net/atp-men/'));
           external.replaceChildren(...links);
         }
@@ -331,25 +352,34 @@
         if(b.textContent!==text)b.textContent=text;
         b.setAttribute('aria-pressed',String(k===selected));
       }
-      const visible=selected==='all'?relevant:relevant.filter(q=>q.status[0]===selected);
+      const waiting=q=>q.status[0]==='pending'&&!q.m&&Number.isFinite(q.x.p_left);
+      const visible=selected==='all'?relevant:relevant.filter(q=>q.status[0]===selected||(selected==='live'&&waiting(q)));
       const liveModal=dialog?.dialog?.open&&list.find(x=>x.key===dialog.key);
       if(liveModal&&dialog.live.textContent!==brief(liveModal))dialog.live.textContent=brief(liveModal);
-      const fingerprint=JSON.stringify([day,selected,tournament,buffer.ready,visible.map(q=>[q.key,q.status,q.sc])]);
+      const fingerprint=JSON.stringify([day,scope,selected,tournament,buffer.ready,visible.map(q=>[q.key,q.status,q.sc])]);
       if(content.dataset.revision===fingerprint)return;content.dataset.revision=fingerprint;
       const active=document.activeElement?.dataset?.tnKey;
-      content.replaceChildren();
+      content.replaceChildren();liveContent.replaceChildren();
+      if(selected==='live'&&!visible.some(q=>q.status[0]==='live')){
+        const tip=el('p',buffer.ready?'No live status confirmed on our cards. Check the external scores below when available.':'Checking for live matches…');
+        tip.className='pp43-meta';liveContent.append(tip);
+      }
       if(!visible.length){
-        const empty=el('p',!buffer.ready?'Checking for match scores…':selected==='live'?(showFallback?'No live Challenger matches received from our feed. See the external scores above.':'No live matches verified by the score feed. Check Unconfirmed for matches without scores.'):selected==='completed'?'No verified completed matches in this view.':selected==='upcoming'?'No verified upcoming matches in this view.':'No scores or scheduled matchups available in this view.');empty.className='pp43-meta';content.append(empty);return;
+        const empty=el('p',!buffer.ready?'Checking for match scores…':selected==='live'?(showFallback?'No live Challenger matches received from our feed. See the external scores above.':'No live matches verified by the score feed. Check Unconfirmed for matches without scores.'):selected==='completed'?'No verified completed matches in this view.':selected==='upcoming'?'No verified upcoming matches in this view.':'No scores or scheduled matchups available in this view.');empty.className='pp43-meta';if(selected!=='live')content.append(empty);return;
       }
       const order={live:0,upcoming:1,completed:2,pending:3};
       visible.sort((a,b)=>order[a.status[0]]-order[b.status[0]]);
       const sections=new Map();
       for(const q of visible){
-        const group=selected==='all'?q.status[0]:'';
+        const group=selected==='all'||selected==='live'?q.status[0]:'';
         if(!sections.has(group)){
           const block=el('section');block.className='pp43-section';
-          if(group)block.append(el('h3',statusNames[group]));
-          const grid=el('div');grid.className='pp43-grid';block.append(grid);content.append(block);sections.set(group,grid);
+          if(group){
+            const title=group==='pending'&&selected==='live'?'Saved predictions awaiting scores':group==='live'?'Verified live':statusNames[group];
+            block.append(el('h3',title));
+            if(group==='pending'&&selected==='live'){const hint=el('p','These are pregame predictions. Match status has not been verified.');hint.className='pp43-meta';block.append(hint);}
+          }
+          const grid=el('div');grid.className='pp43-grid';block.append(grid);(group==='live'?liveContent:content).append(block);sections.set(group,grid);
         }
         const item=card(q);
         // Tournament remains visible when more than one event is selected.
@@ -358,29 +388,36 @@
         }
         sections.get(group).append(item);
       }
-      if(active&&!dialog?.dialog?.open)content.querySelectorAll('button[data-tn-key]').forEach(b=>{if(b.dataset.tnKey===active)b.focus();});
+      if(active&&!dialog?.dialog?.open)box.querySelectorAll('button[data-tn-key]').forEach(b=>{if(b.dataset.tnKey===active)b.focus();});
     }
     async function refresh(){
       if(busy||signal.aborted||document.hidden||typeof ppLiveScorePacket!=='function')return;
-      busy=true;const id=++ticket, visibleDay=day,key=tour+':'+day;
-      const old=memory();
+      busy=true;const id=++ticket, visibleDay=day, tours=visibleTours();
       try{
-        const packet=await ppLiveScorePacket('tennis/'+tour.toLowerCase(),day,signal);
-        if(signal.aborted||id!==ticket||day!==visibleDay)return;
-        const next=PP54.scoreboard(packet.payload,tour).matches;
-        const merged=new Map(old.data.map(x=>[x.id,x]));
-        if(packet.fetchedAt>=old.at)for(const x of next){
-          const prev=merged.get(x.id);
-          if(prev?.state==='post'&&x.state!=='post')continue;
-          if(prev?.state==='in'&&x.state==='pre')continue;
-          merged.set(x.id,{...x,lastSeen:packet.fetchedAt,scoreMissing:false});
-        }
-        const freshIds=new Set(next.map(x=>x.id));
-        const data=[...merged.values()].filter(x=>x.state==='post'||freshIds.has(x.id)||x.state==='in'&&Date.now()-x.lastSeen<3600000).map(x=>freshIds.has(x.id)||x.state==='post'?x:{...x,scoreMissing:true});
-        if(tennisScoreMemory.size>=12&&!tennisScoreMemory.has(key))tennisScoreMemory.delete(tennisScoreMemory.keys().next().value);
-        tennisScoreMemory.set(key,{data,at:Math.max(packet.fetchedAt,old.at),stale:packet.stale===true,ready:true,failed:false});
-      }catch{
-        if(!signal.aborted&&id===ticket&&day===visibleDay)tennisScoreMemory.set(key,{...old,ready:true,failed:true});
+        await Promise.all(tours.map(async side=>{
+          const key=side+':'+visibleDay, old=memoryFor(side,visibleDay);
+          if(old.ready&&!old.failed&&Date.now()-old.at<55000)return;
+          try{
+            const packet=await ppLiveScorePacket('tennis/'+side.toLowerCase(),visibleDay,signal);
+            if(signal.aborted||id!==ticket||day!==visibleDay)return;
+            const next=PP54.scoreboard(packet.payload,side).matches;
+            const merged=new Map(old.data.map(x=>[x.id,x]));
+            if(packet.fetchedAt>=old.at)for(const x of next){
+              const prev=merged.get(x.id);
+              if(prev?.state==='post'&&x.state!=='post')continue;
+              if(prev?.state==='in'&&x.state==='pre')continue;
+              merged.set(x.id,{...x,lastSeen:packet.fetchedAt,scoreMissing:false});
+            }
+            const freshIds=new Set(next.map(x=>x.id));
+            const data=[...merged.values()].filter(x=>x.state==='post'||freshIds.has(x.id)||x.state==='in'&&Date.now()-x.lastSeen<3600000).map(x=>freshIds.has(x.id)||x.state==='post'?x:{...x,scoreMissing:true});
+            if(tennisScoreMemory.size>=12&&!tennisScoreMemory.has(key))tennisScoreMemory.delete(tennisScoreMemory.keys().next().value);
+            tennisScoreMemory.set(key,{data,at:Math.max(packet.fetchedAt,old.at),stale:packet.stale===true,ready:true,failed:false});
+          }catch{
+            if(!signal.aborted&&id===ticket&&day===visibleDay)tennisScoreMemory.set(key,{...old,ready:true,failed:true});
+          }finally{
+            if(!signal.aborted&&id===ticket&&day===visibleDay)draw();
+          }
+        }));
       }finally{
         if(id===ticket){busy=false;if(!signal.aborted)draw();}
       }
@@ -389,6 +426,9 @@
       dialog?.dialog.close();day=date.value;tournament='all';ticket++;busy=false;draw();void refresh();
     };
     comp.onchange=()=>{tournament=comp.value;draw();};
+    tourFilter.onchange=()=>{
+      dialog?.dialog.close();scope=tourFilter.value;tournament='all';ticket++;busy=false;draw();void refresh();
+    };
     draw();void refresh();
     const poll=setInterval(refresh,60000);
     signal.addEventListener('abort',()=>clearInterval(poll),{once:true});
@@ -511,6 +551,7 @@
   };
   window.switchTab=switchTab;
 })();
+
 
 
 
