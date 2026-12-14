@@ -14,10 +14,8 @@
     const tabs=el('div');tabs.style.cssText='display:flex;gap:6px;flex-wrap:wrap;margin-bottom:8px';
     const content=el('div');content.style.cssText='display:grid;gap:7px;grid-template-columns:repeat(auto-fit,minmax(min(100%,215px),1fr))';
     box.append(title,caption,jump,tabs,content);
-    const updates=[];
-    function update(){const now=Date.now();for(const [node,x] of updates)if(now>=Date.parse(x.cutoff))node.textContent='Pregame rating closed';}
     function draw(cat){
-      updates.length=0;content.replaceChildren();
+      content.replaceChildren();
       tabs.childNodes.forEach(n=>{const on=n.dataset.key===cat.key;n.setAttribute('aria-pressed',on?'true':'false');n.style.borderColor=on?'#a2efbf':'';});
       for(const x of cat.matches){
         const card=el('article');card.style.cssText='margin:0;padding:9px 10px;background:#17231b;border:1px solid #3c5042;border-radius:8px';
@@ -26,18 +24,16 @@
         const rating=el('p');rating.style.cssText='color:#a2efbf;font-size:13px;margin-top:4px';
         if(x.p_left===undefined)rating.textContent='Unrated · '+x.reason;
         else{
-          const a=Math.round(x.p_left*100);rating.textContent=x.left+' '+a+'% · '+x.right+' '+(100-a)+'%';
-          updates.push([rating,x]);
+          const a=Math.round(x.p_left*100);rating.textContent='Frozen pregame rating · '+x.left+' '+a+'% · '+x.right+' '+(100-a)+'%';
         }
         card.append(name,detail,rating);content.append(card);
       }
-      update();
     }
     for(const cat of cats){
       const b=el('button',cat.title.replace('ATP Challenger ','').replace('WTA 125 ',''));b.type='button';b.dataset.key=cat.key;b.className='v29-btn';
       b.onclick=()=>draw(cat);tabs.append(b);
     }
-    draw(cats[0]);outer.append(box);const timer=setInterval(update,1000);signal.addEventListener('abort',()=>clearInterval(timer),{once:true});
+    draw(cats[0]);outer.append(box);
   }
 
   let current = '';
