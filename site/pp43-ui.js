@@ -98,6 +98,15 @@
     document.body.append(dialog);dialog.showModal();close.focus();
     return {x,dialog,live};
   }
+  // TNNS publishes this exact iframe source in its free website-widget builder.
+  // This is a third-party scoreboard, not an input to our ratings or results.
+  const challengerEmbed='https://tnnslive.com/widgets/scores?style={-accent-:-rgba(202,243,76,1)-,-backgroundColor-:-black-,-color_border-:-rgba(0,0,0,0.04)-,-hide_top_border-:true,-color-:-black-,-color_view_all-:-white-}';
+  const challengerPages={
+    nonthaburi:['Nonthaburi 4','https://www.tennislive.net/atp-men/nonthaburi-4-challenger-2026/'],
+    guanzate:['Guanzate','https://www.tennislive.net/atp-men/guanzate-challenger-2026/'],
+    blumenau:['Blumenau','https://www.tennislive.net/atp-men/blumenau-challenger-2026/'],
+    'la-paz':['La Paz 2','https://www.tennislive.net/atp-men/la-paz-2-challenger-2026/']
+  };
   const tennisScoreMemory=new Map();
   const dayFormatter=new Intl.DateTimeFormat('en-CA',{timeZone:'America/New_York',year:'numeric',month:'2-digit',day:'2-digit'});
   const clockFormatter=new Intl.DateTimeFormat('en-US',{timeZone:'America/New_York',hour:'numeric',minute:'2-digit'});
@@ -141,6 +150,10 @@
     .pp43-board .pp43-tools select{background:var(--pp-panel,#202020);color:var(--tn-text);max-width:100%;border:1px solid var(--tn-line);border-radius:7px;padding:6px 8px;min-height:36px}
     .pp43-board .pp43-filter{min-height:36px;padding:6px 11px;font-weight:650;white-space:nowrap}
     .pp43-board .pp43-filter[aria-pressed=true]{background:#eef4f1;color:#17221c;border-color:#b4e7ca}
+    .pp43-board .pp43-coverage{margin:8px 0 14px;padding:11px 12px;border:1px solid var(--tn-line);background:#ffffff05;border-radius:10px}
+    .pp43-board .pp43-coverage strong{font-size:.86rem}
+    .pp43-board .pp43-coverage iframe{display:block;width:100%;height:186px;border:0;border-radius:8px;margin:8px 0 4px;background:#101010;color-scheme:dark}
+    .pp43-board .pp43-coverage-links{display:flex;align-items:center;flex-wrap:wrap;gap:6px 12px;margin-top:7px}
     .pp43-board .pp43-section{margin:13px 0 16px}
     .pp43-board .pp43-section h3{font-size:.9rem;font-weight:800;margin:0 0 6px}
     .pp43-board .pp43-grid{display:grid;grid-template-columns:repeat(auto-fill,minmax(min(100%,270px),1fr));gap:10px}
@@ -175,7 +188,18 @@
     top.append(intro,link);
     const statusTools=el('div'),dateTools=el('div');statusTools.className=dateTools.className='pp43-tools';
     statusTools.setAttribute('aria-label','Tennis match status');
-    const content=el('div');box.append(top,statusTools,dateTools,content);outer.append(box);
+    const content=el('div'),fallback=el('aside');
+    fallback.className='pp43-coverage';fallback.hidden=true;
+    fallback.setAttribute('aria-label','Challenger scores from external providers');
+    const fallbackTitle=el('strong','Challenger scores and results');
+    const explanation=el('p');explanation.className='pp43-meta';
+    const mount=el('div'),external=el('div');external.className='pp43-coverage-links';
+    fallback.append(fallbackTitle,explanation,mount,external);
+    box.append(top,statusTools,dateTools,fallback,content);outer.append(box);
+    let frame=null;
+    function externalLink(label,url){
+      const a=el('a',label+' ↗');a.href=url;a.target='_blank';a.rel='noopener noreferrer';return a;
+    }
     const statusNames={all:'All matches',live:'Live',upcoming:'Upcoming',completed:'Completed',pending:'Unconfirmed'};
     let selected=initial==='live'?'live':initial==='upcoming'?'upcoming':'all';
     const buttons=new Map();
@@ -274,6 +298,34 @@
         comp.value=tournament;
       }
       const relevant=tournament==='all'?list:list.filter(q=>q.cat.key===tournament);
+      // An empty native feed doesn't establish there are no matches on court.
+      const missing=buffer.ready&&(buffer.failed||!buffer.data.length||list.some(q=>!q.m&&q.status[0]==='pending'));
+      const showFallback=tour==='ATP'&&missing&&selected!=='upcoming'&&(day===today||day==='20261214');
+      fallback.hidden=!showFallback;
+      if(showFallback){
+        const liveDate=day===today;
+        explanation.textContent=liveDate
+          ?'Our score feed is missing Challenger coverage. Choose Challenger in the TNNS widget below. Its scores are separate from ParlayPulse ratings.'
+          :'Use the tournament links below for results ParlayPulse has not received.';
+        if(liveDate&&!frame){
+          frame=el('iframe');frame.title='TNNS live tennis scores widget';
+          frame.referrerPolicy='no-referrer';
+          frame.setAttribute('sandbox','allow-scripts allow-same-origin allow-popups allow-popups-to-escape-sandbox');
+          frame.src=challengerEmbed;mount.append(frame);
+        }else if(!liveDate&&frame){frame.remove();frame=null;}
+        const key=day+':'+tournament+':'+liveDate;
+        if(external.dataset.revision!==key){
+          external.dataset.revision=key;
+          const links=[];
+          if(liveDate)links.push(externalLink('Open TNNS scores',challengerEmbed));
+          if(day==='20261214'){
+            const pages=Object.hasOwn(challengerPages,tournament)?[challengerPages[tournament]]:Object.values(challengerPages);
+            for(const [label,url] of pages)links.push(externalLink(label+' on TennisLive',url));
+          }else links.push(externalLink('TennisLive ATP scores','https://www.tennislive.net/atp-men/'));
+          external.replaceChildren(...links);
+        }
+      }else if(frame&&(day!==today||!missing)){frame.remove();frame=null;}
+
       for(const [k,b] of buttons){
         const text=statusNames[k]+' '+(k==='all'?relevant.length:relevant.filter(q=>q.status[0]===k).length);
         if(b.textContent!==text)b.textContent=text;
@@ -287,7 +339,7 @@
       const active=document.activeElement?.dataset?.tnKey;
       content.replaceChildren();
       if(!visible.length){
-        const empty=el('p',!buffer.ready?'Checking for match scores…':selected==='live'?'No live matches verified by the score feed. Check Unconfirmed for matches without scores.':selected==='completed'?'No verified completed matches in this view.':selected==='upcoming'?'No verified upcoming matches in this view.':'No scores or scheduled matchups available in this view.');empty.className='pp43-meta';content.append(empty);return;
+        const empty=el('p',!buffer.ready?'Checking for match scores…':selected==='live'?(showFallback?'No live Challenger matches received from our feed. See the external scores above.':'No live matches verified by the score feed. Check Unconfirmed for matches without scores.'):selected==='completed'?'No verified completed matches in this view.':selected==='upcoming'?'No verified upcoming matches in this view.':'No scores or scheduled matchups available in this view.');empty.className='pp43-meta';content.append(empty);return;
       }
       const order={live:0,upcoming:1,completed:2,pending:3};
       visible.sort((a,b)=>order[a.status[0]]-order[b.status[0]]);
@@ -459,6 +511,7 @@
   };
   window.switchTab=switchTab;
 })();
+
 
 
 
