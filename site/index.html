@@ -2386,15 +2386,30 @@ let ppSearchTimer;function ppSearchRender(){clearTimeout(ppSearchTimer);ppSearch
     // =========================================================================
     // MASTER LIVE ESPN SYNC (NBA, NFL, NHL, NCAAM, NCAAF)
     // =========================================================================
-    async function ppSharedGames(publish=false){
+    async function ppSharedGames(publish=false,defer=false){
       const headers={'Content-Type':'application/json','apikey':'sb_publishable_y-e3XLuMMiYIxI_fGPxFmw_LioA9jLM'};
       if(publish){const r=await ppDB.auth.getSession();if(!r.data.session)throw Error('Sign in required');headers.Authorization='Bearer '+r.data.session.access_token;}
       const date=getLocalDateKey();const sports=['NBA','NFL','NHL'];
       const games=publish?Object.fromEntries(sports.map(sp=>[sp,(liveData[sp].games||[]).map(g=>({id:g.id,startsAt:g.startsAt,home:g.home,away:g.away,homeName:g.homeName,awayName:g.awayName,homeRecord:g.homeRecord,awayRecord:g.awayRecord,matchup:g.matchup,tip:g.tip,sport:sp,marketSpread:g.marketSpread,marketTotal:g.marketTotal}))])):undefined;
-      const r=await fetch('https://kwbvjtifadalztgaylcv.supabase.co/functions/v1/odds-cache',{method:'POST',headers,body:JSON.stringify({action:publish?'publish_games':'read_games',date,games})});
+      const r=await fetch('https://kwbvjtifadalztgaylcv.supabase.co/functions/v1/odds-cache',{method:'POST',headers,body:JSON.stringify({action:publish?'publish_games':'read_games',date,games}),...(defer?{signal:AbortSignal.timeout(6000)}:{})});
       if(!r.ok)throw Error('Shared games HTTP '+r.status);const data=await r.json();
-      if(!publish&&data.games){for(const sp of sports){const rows=data.games[sp];if(!Array.isArray(rows))continue;const old=liveData[sp].games||[];liveData[sp].games=old.map(g=>{const x=rows.find(x=>x.id===g.id);return x?{...x,...g,marketSpread:g.marketSpread??x.marketSpread,marketTotal:g.marketTotal??x.marketTotal}:g;});}finalizeSlateData();}
+      if(!publish&&data.games&&!defer){for(const sp of sports)ppApplySharedGameLines(sp,data.games);finalizeSlateData();}
+      return data.games||null;
     }
+    function ppApplySharedGameLines(sport,shared){
+      const rows=shared?.[sport];if(!Array.isArray(rows))return false;
+      liveData[sport].games=(liveData[sport].games||[]).map(g=>{
+        const x=rows.find(x=>String(x.id)===String(g.id));
+        return x?{...x,...g,marketSpread:g.marketSpread??x.marketSpread,marketTotal:g.marketTotal??x.marketTotal}:g;
+      });return true;
+    }
+    const ppBoardStates=new Map();
+    window.ppBoardReadiness=(sport)=>{
+      const x=ppBoardStates.get(sport),date=getLocalDateKey();
+      if(!x||x.date!==date||x.generation!==syncGen||liveData.date!==date)
+        return {date,ready:false,generation:syncGen,status:x?'stale':'pending'};
+      return {...x};
+    };
     function ppWarmPropBucket(cached,sport,today,at=Date.now()){
       if(!cached||cached.date!==today||!Number.isFinite(Date.parse(cached.syncedAt))||Date.parse(cached.syncedAt)>at||
         at-Date.parse(cached.syncedAt)>5*60000||cached[sport]?.mode!=='LIVE ESPN')return null;
@@ -2456,6 +2471,38 @@ let ppSearchTimer;function ppSearchRender(){clearTimeout(ppSearchTimer);ppSearch
         partial(games,players,injuries){applyProgress(sport,games,players,injuries);}
       }:null;
 
+      const boardState=(sport,status,reason,diagnostics={})=>{if(current())ppBoardStates.set(sport,{date:today,generation:myGen,status,ready:status==='ready',reason,completed:status!=='pending',...diagnostics});};
+      for(const sport of proSports)boardState(sport,'pending');
+      let sharedJob;
+      const getShared=()=>sharedJob||=(ppSharedGames(false,true).catch(()=>null));
+      function reportBoard(sport,sharedOk) {
+        const b=liveData[sport],a=window.ppAudit?.[sport];
+        const pending=(b.games||[]).filter(g=>g.status==='pre'&&Date.parse(g.startsAt)>Date.now());
+        const cache=a?.generation===myGen?a:null;
+        const diagnostics={scheduleLoaded:b.mode==='LIVE ESPN',savedCacheRead:cache?.read||0,
+          savedCacheFailed:cache?.failed||0,savedCacheTruncated:cache?.manifestTruncated===true,sharedGameLines:sharedOk};
+        const cacheComplete=diagnostics.savedCacheRead>0&&!diagnostics.savedCacheFailed&&!diagnostics.savedCacheTruncated;
+        // Optional shared spreads/totals do not veto a finished exact prop slice.
+        if(diagnostics.scheduleLoaded&&(!pending.length||cacheComplete))boardState(sport,'ready',undefined,diagnostics);
+        else boardState(sport,'partial',!diagnostics.scheduleLoaded?'Schedule unavailable':'Saved prop cache incomplete',diagnostics);
+      }
+      const startPro=async sport=>{
+        const b=await fetchProSportSlate(sport,today,bustCache,signal,hooks(sport)).catch(()=>({...makeEmptySportBucket(),mode:'DATA UNAVAILABLE'}));
+        if(!publicLoad||!current())return b;
+        liveData.date=today;
+        liveData[sport]={...makeEmptySportBucket(),...b};
+        const sharedPromise=getShared();
+        if(!earlyFeeds.has(sport))earlyFeeds.set(sport,fetchKeylessEspnPropLines(sport,b.games,b.players,false,signal,myGen).catch(()=>{}));
+        await earlyFeeds.get(sport);
+        const shared=await sharedPromise;if(!isProgress())return b;
+        const sharedOk=ppApplySharedGameLines(sport,shared);
+        b.games=liveData[sport].games;
+        const audit=window.ppAudit?.[sport],players=new Map(b.players.map(p=>[p.id,p]));
+        if(audit?.generation===myGen)audit.expected=audit.expected.map(r=>({...r,p:players.get(r.p.id)||r.p}));
+        finalizeSlateData();
+        reportBoard(sport,sharedOk);
+        return b;
+      };
       try {
         let cached = null;
         if (!forceRebuild || warmStart) {
@@ -2469,15 +2516,18 @@ let ppSearchTimer;function ppSearchRender(){clearTimeout(ppSearchTimer);ppSearch
           if (myGen !== syncGen) return;
           liveData = { ...liveData, ...cached, syncedAt: cached.syncedAt || new Date().toISOString() };
           finalizeSlateData();
-          if(!window.ppRefresh)await ppSharedGames().catch(e=>console.warn(e.message));
+          const shared=publicLoad?await getShared():null;
+          if(!current())return;
+          if(shared){for(const sp of proSports)ppApplySharedGameLines(sp,shared);finalizeSlateData();}
           await refreshPropFeeds(bustCache, signal, myGen);
+          if(publicLoad)for(const sp of proSports)reportBoard(sp,Array.isArray(shared?.[sp]));
           return;
         }
 
         const [nbaRes, nflRes, nhlRes, ncaamRes, ncaafRes] = await Promise.all([
-          fetchProSportSlate('NBA', today, bustCache, signal, hooks('NBA')).catch(() => ({ ...makeEmptySportBucket(), mode: 'DATA UNAVAILABLE' })),
-          fetchProSportSlate('NFL', today, bustCache, signal, hooks('NFL')).catch(() => ({ ...makeEmptySportBucket(), mode: 'DATA UNAVAILABLE' })),
-          fetchProSportSlate('NHL', today, bustCache, signal, hooks('NHL')).catch(() => ({ ...makeEmptySportBucket(), mode: 'DATA UNAVAILABLE' })),
+          startPro('NBA'),
+          startPro('NFL'),
+          startPro('NHL'),
           fetchLiveNcaamSlate(today, bustCache, signal).then((r) => ({ mode: 'LIVE ESPN', ...r })).catch(() => ({ mode: 'DATA UNAVAILABLE', games: [], news: [] })),
           fetchLiveNcaafSlate(today, bustCache, signal).then((r) => ({ mode: 'LIVE ESPN', ...r })).catch(() => ({ mode: 'DATA UNAVAILABLE', games: [], news: [] })),
         ]);
@@ -2513,7 +2563,6 @@ let ppSearchTimer;function ppSearchRender(){clearTimeout(ppSearchTimer);ppSearch
         }));
 
         finalizeSlateData();
-        if(!window.ppRefresh)await ppSharedGames().catch(e=>console.warn(e.message));
         await refreshPropFeeds(bustCache, signal, myGen, earlyFeeds);
       } catch (err) {
         if (myGen !== syncGen) return;
@@ -2616,7 +2665,7 @@ let ppSearchTimer;function ppSearchRender(){clearTimeout(ppSearchTimer);ppSearch
             const a=window.ppAudit?.[sp];
             if(a&&gen===syncGen&&!signal.aborted){
               const seen=new Map(bucket.players.map(p=>[p.id,p]));
-              a.expected=a.expected.flatMap(row=>seen.has(row.p.id)?[{p:seen.get(row.p.id),stat:row.stat}]:[]);
+              a.expected=a.expected.map(row=>({...row,p:seen.get(row.p.id)||row.p}));
             }
           }
           else await fetchKeylessEspnPropLines(sp,bucket.games,bucket.players,false,dailySignal,gen).catch(()=>{});
@@ -2736,7 +2785,7 @@ let ppSearchTimer;function ppSearchRender(){clearTimeout(ppSearchTimer);ppSearch
       const base=key.slice(0,-10);
       return {key:sport==='NHL'&&base==='player_blocks'?'player_blocked_shots':sport==='NFL'&&Object.hasOwn(ppAltMarketAliases,base)?ppAltMarketAliases[base]:base,alternate};
     }
-    async function ppReadSavedLines(sport,games,players,map,store,signal){
+    async function ppReadSavedLines(sport,games,players,map,store,signal,generation){
       const endpoint='https://kwbvjtifadalztgaylcv.supabase.co/functions/v1/odds-cache';
       const headers={'Content-Type':'application/json','apikey':'sb_publishable_y-e3XLuMMiYIxI_fGPxFmw_LioA9jLM'};
       const r=await PP58.cacheFetch(endpoint,{method:'POST',headers,signal,body:JSON.stringify({action:'manifest',sport})});
@@ -2784,8 +2833,9 @@ let ppSearchTimer;function ppSearchRender(){clearTimeout(ppSearchTimer);ppSearch
         }else if(body.commence_time&&getLocalDateKey(new Date(body.commence_time))===liveData.date){const g=findGame(body.home_team,body.away_team,body.commence_time);for(const book of body.bookmakers||[])for(const market of book.markets||[])for(const o of market.outcomes||[]){const td=market.key==='player_anytime_td';if(o.name!==(td?'Yes':'Over'))continue;const under=market.outcomes.find(x=>x.name===(td?'No':'Under')&&x.description===o.description&&x.point===o.point);if(!under&&!td)continue;add(g,o.description,(sport==='NHL'&&market.key==='player_assists'?'AST':map[market.key]),td?0.5:o.point,book.title,o.price,under?.price,at,market.last_update||book.last_update);}}
         }catch(e){failed++;}}
       }
-      if(!signal.aborted)pp110QuoteBoards.set(sport,observedQuotes);
-      window.ppAudit ||= {}; window.ppAudit[sport]={expected:[...expected.values()],issues,failed,read,inventory,manifestTruncated:manifest.truncated===true,providerPages:entries.reduce((counts,e)=>{const h=new URL(e.cache_key).hostname;counts[h]=(counts[h]||0)+1;return counts;},{})};
+      if(signal.aborted||generation!==syncGen)return;
+      pp110QuoteBoards.set(sport,observedQuotes);
+      window.ppAudit ||= {}; window.ppAudit[sport]={generation,expected:[...expected.values()],issues,failed,read,inventory,manifestTruncated:manifest.truncated===true,providerPages:entries.reduce((counts,e)=>{const h=new URL(e.cache_key).hostname;counts[h]=(counts[h]||0)+1;return counts;},{})};
       return `Saved cache: ${entries.length} entries, ${read} read, ${rows} eligible rows, ${matched} matched, ${failed} failed, ${issues.length} mapping/timestamp exclusions${manifest.truncated===true?"; manifest truncated, coverage incomplete":""}`;
     }
 
@@ -2804,7 +2854,8 @@ let ppSearchTimer;function ppSearchRender(){clearTimeout(ppSearchTimer);ppSearch
         const id=p.id+':'+stat;const prev=candidates.get(id)||[];prev.push({p,stat,line:n,book:String(book),overOdds:price(overOdds)?Number(overOdds):null,underOdds:price(underOdds)?Number(underOdds):null,at,bookAt,ts,explicit,providerTimestampVerified,eventId:games.find(g=>g.matchup===p.matchup)?.id??null});candidates.set(id,prev);
       }
       for(const p of players)for(const [st,v] of Object.entries(state.lines[p.id]||{}))if(v.source==='LIVE'&&v.date!==liveData.date)delete state.lines[p.id][st];
-      try{diagnostics.push(await ppReadSavedLines(sport,games,players,map,store,signal));}catch(e){errors++;diagnostics.push(e.message);}
+      try{diagnostics.push(await ppReadSavedLines(sport,games,players,map,store,signal,myGen));}catch(e){errors++;diagnostics.push(e.message);}
+      if(signal.aborted||myGen!==syncGen)return;
       for(const quotes of candidates.values()){
         const byBook=new Map();for(const q of quotes){if(!q.explicit&&!quotes.some(r=>r.book.toLowerCase()!==q.book.toLowerCase()&&r.line===q.line)){const same=quotes.filter(r=>r.book.toLowerCase()===q.book.toLowerCase()&&r.ts===q.ts);const unique=new Set(same.map(r=>r.line)).size===1;const paired=q.overOdds!==null&&q.underOdds!==null;const balanced=paired&&Math.abs((q.overOdds<0?-q.overOdds/(100-q.overOdds):100/(100+q.overOdds))-(q.underOdds<0?-q.underOdds/(100-q.underOdds):100/(100+q.underOdds)))<=0.12;if(!unique||(!balanced&&!(q.stat==='ANY_TD'&&q.line===0.5&&q.overOdds!==null))){reject('main line ambiguous');continue;}q.inferred=true;}const k=q.book.toLowerCase();const old=byBook.get(k);if(!old||q.ts>old.ts)byBook.set(k,q);else if(q.ts===old.ts&&q.line!==old.line)byBook.set(k,{...old,conflict:true});}
         const q=[...byBook.values()].filter(x=>!x.conflict).sort((a,b)=>b.ts-a.ts||a.book.localeCompare(b.book))[0];if(!q){reject('no qualifying book');continue;}
